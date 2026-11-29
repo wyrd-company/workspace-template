@@ -62,6 +62,12 @@ interview:
     default: "{{ workspace }}.{{ default_domain }}"
     required: true
 
+  - id: dagu_auth_policy
+    computed: >-
+      (((domain_name | lower | split('.'))[-2])
+       if ((domain_name | split('.')) | length >= 2)
+       else 'wyrd') ~ '_users'
+
   - id: xolotl_url
     type: text
     prompt: Xolotl gateway URL

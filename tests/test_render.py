@@ -202,6 +202,25 @@ class RenderedJsonTests(unittest.TestCase):
         self.assertEqual(self.config("upstream-empty", {})["upstream_org"], '""')
         self.assertEqual(self.config("upstream-blank", {"upstream_org": ""})["upstream_org"], '""')
 
+    def test_dagu_binds_loopback_and_uses_workspace_dagu_caddy_snippet(self):
+        for slug, domain, expected_policy in (
+            ("dagu-wyrd", "kaizen.wyrd.internal", "wyrd_users"),
+            ("dagu-boblangley", "dev.boblangley.internal", "boblangley_users"),
+            ("dagu-thelangleys", "homelab.thelangleys.internal", "thelangleys_users"),
+            ("dagu-iradesa", "work.iradesa.internal", "iradesa_users"),
+        ):
+            with self.subTest(domain=domain):
+                target = self.render(slug, {"domain_name": domain})
+                devcontainer = parse_jsonc(target / ".devcontainer/devcontainer.json")
+                self.assertEqual(
+                    devcontainer["features"]["ghcr.io/wyrd-company/devcontainers/dagu:latest"]["host"],
+                    "127.0.0.1",
+                )
+                run_args = devcontainer["runArgs"]
+                self.assertIn(f"caddy_1=workflows.{domain}", run_args)
+                self.assertIn(f"caddy_1.import=workspace_dagu {expected_policy} {{{{upstreams 18080}}}}", run_args)
+                self.assertNotIn("caddy_1.reverse_proxy={{upstreams 8080}}", run_args)
+
 
 class JsoncParserTests(unittest.TestCase):
     """The checks above are only as good as the parser: it must reject what broke 0.3.0."""

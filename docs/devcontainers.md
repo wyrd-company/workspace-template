@@ -53,7 +53,7 @@ The workspace-local feature, `.devcontainer/local/install.sh`, runs as root duri
 
 Nothing in the container publishes a port. The main server's Caddy reads the `caddy_*` labels in `runArgs` through this host's docker-socket-proxy and reaches the container over the shared `homelab` overlay network:
 
-- Dagu at `workflows.<workspace>.<domain>`
+- Dagu at `workflows.<workspace>.<domain>` — Dagu itself binds `127.0.0.1:8080` inside the container (unreachable directly from other containers on `homelab`). Host Caddy imports `(workspace_dagu)`, enforcing Pocket ID OIDC login (`<root>_users` policy for the workspace's root domain) and forwarding over mTLS to the workspace's in-container Caddy proxy on port `18080`, which verifies `edge.homelab.internal` and proxies to `127.0.0.1:8080`.
 - T3Code server at `t3.<workspace>.<domain>`
 
 ## Dagu 
