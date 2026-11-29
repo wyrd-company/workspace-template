@@ -64,18 +64,27 @@ interview:
     required: true
 
   # Derives the host Caddy authorization policy name (<root>_users) from the
-  # workspace's root domain label. Host Caddy validates that the policy exists
-  # and fails closed per site if it is not configured there.
+  # workspace's root domain label while validating every label of domain_name
+  # before it is rendered into Docker and Caddy configuration. Subdomain labels
+  # allow underscores to match workspace names; root and TLD labels follow DNS
+  # label syntax (letters, digits, and interior hyphens only). Host Caddy
+  # validates that the policy exists and fails closed per site if absent.
   - id: dagu_auth_policy
     computed: >-
-      (((domain_name | trim | lower | split('.'))[-2] | replace('-', '_')) ~ '_users')
+      (((domain_name | lower | split('.'))[-2] | replace('-', '_')) ~ '_users')
       if (
-        (domain_name | trim | lower | split('.')) | length >= 3
-        and '' not in (domain_name | trim | lower | split('.'))
-        and ((domain_name | trim | lower | split('.'))[-2])[0] in 'abcdefghijklmnopqrstuvwxyz0123456789'
-        and ((domain_name | trim | lower | split('.'))[-2] | list
-             | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789-_') | list | length == 0)
-        and ((domain_name | trim | lower | split('.'))[-1] | list
+        domain_name == (domain_name | trim)
+        and (domain_name | lower | list
+             | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789._-') | list | length == 0)
+        and (domain_name | lower | split('.')) | length >= 3
+        and '' not in (domain_name | lower | split('.'))
+        and ((domain_name | lower | split('.')) | map('first')
+             | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789') | list | length == 0)
+        and ((domain_name | lower | split('.')) | map('last')
+             | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789') | list | length == 0)
+        and ((domain_name | lower | split('.'))[-2] | list
+             | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789-') | list | length == 0)
+        and ((domain_name | lower | split('.'))[-1] | list
              | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789-') | list | length == 0)
       )
       else domain_name_must_be_a_valid_subdomain_hostname | int

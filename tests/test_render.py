@@ -153,10 +153,10 @@ class RenderedJsonTests(unittest.TestCase):
         self.assertNotIn("containerEnv", parse_jsonc(target / ".devcontainer/local/devcontainer-feature.json"))
 
     def test_mnemonic_vault_uses_lowercase_org(self):
-        target = self.render("mnemonic", {"org": "Iradesa", "upstream_org": "wyrd-company"})
+        target = self.render("mnemonic", {"org": "AcmeCorp", "upstream_org": "upstream-org"})
         mounts = parse_jsonc(target / ".devcontainer/devcontainer.json")["mounts"]
         self.assertEqual([mount for mount in mounts if mount["target"] == "/home/vscode/mnemonic-vault"], [{
-            "source": "/workspaces/.shared/mnemonic-vaults/iradesa",
+            "source": "/workspaces/.shared/mnemonic-vaults/acmecorp",
             "target": "/home/vscode/mnemonic-vault",
             "type": "bind",
         }])
@@ -194,9 +194,9 @@ class RenderedJsonTests(unittest.TestCase):
         return dict(line.split(": ", 1) if ": " in line else (line.rstrip(":"), "") for line in text.splitlines())
 
     def test_upstream_org_is_rendered_when_set(self):
-        config = self.config("upstream-set", {"org": "boblangley", "upstream_org": "wyrd-company"})
-        self.assertEqual(config["org"], "boblangley")
-        self.assertEqual(config["upstream_org"], '"wyrd-company"')
+        config = self.config("upstream-set", {"org": "fork-org", "upstream_org": "upstream-org"})
+        self.assertEqual(config["org"], "fork-org")
+        self.assertEqual(config["upstream_org"], '"upstream-org"')
 
     def test_upstream_org_is_empty_by_default(self):
         self.assertEqual(self.config("upstream-empty", {})["upstream_org"], '""')
@@ -205,6 +205,7 @@ class RenderedJsonTests(unittest.TestCase):
     def test_dagu_binds_loopback_and_uses_workspace_dagu_caddy_snippet(self):
         for slug, domain, expected_policy in (
             ("dagu-alpha", "app.alpha.internal", "alpha_users"),
+            ("dagu-underscore-ws", "my_app.alpha.internal", "alpha_users"),
             ("dagu-beta-case", "Mixed.Beta.Internal", "beta_users"),
             ("dagu-hyphen", "box.my-org.example", "my_org_users"),
             ("dagu-nested", "sub.deep.gamma.test", "gamma_users"),
@@ -227,8 +228,14 @@ class RenderedJsonTests(unittest.TestCase):
             ("bad-trailing-dot", "app.alpha.internal."),
             ("bad-leading-dot", ".alpha.internal"),
             ("bad-empty-label", "app..alpha.internal"),
-            ("bad-space", "app.bad root.internal"),
-            ("bad-leading-hyphen", "app.-bad.internal"),
+            ("bad-padded", "  app.alpha.test  "),
+            ("bad-subdomain-space", "bad app.alpha.test"),
+            ("bad-root-space", "app.bad root.internal"),
+            ("bad-root-underscore", "app.bad_root.test"),
+            ("bad-root-trailing-hyphen", "app.bad-.test"),
+            ("bad-root-leading-hyphen", "app.-bad.test"),
+            ("bad-tld-leading-hyphen", "app.alpha.-test"),
+            ("bad-tld-trailing-hyphen", "app.alpha.test-"),
         ):
             with self.subTest(domain=domain):
                 target = self.root / "targets" / f"w{slug}"
