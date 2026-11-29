@@ -164,8 +164,8 @@ class RenderedJsonTests(unittest.TestCase):
     def test_workspace_skills_are_empty_and_mounted_read_write(self):
         target = self.render("skills", {})
         skills = target / "skills"
-        self.assertEqual(list(skills.iterdir()), [skills / ".gitkeep"])
-        self.assertEqual((skills / ".gitkeep").read_bytes(), b"")
+        self.assertTrue(skills.is_dir())
+        self.assertEqual(list(skills.iterdir()), [])
         mounts = parse_jsonc(target / ".devcontainer/devcontainer.json")["mounts"]
         skills_mounts = [mount for mount in mounts if mount["target"].split(",")[0] == "/skills"]
         self.assertEqual(skills_mounts, [{
