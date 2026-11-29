@@ -7,6 +7,7 @@ data:
   default_nats_url: nats://nats.internal:4222
   default_otel_endpoint_url: otel.internal:4317
   workspace_name_must_be_lowercase_letters_digits_underscore_or_hyphen: at most 63 characters, starting with a letter or digit
+  domain_name_must_be_a_valid_subdomain_hostname: "must have at least three non-empty labels (e.g. workspace.org.internal) with letters, digits, or hyphens in the root domain label"
 
 interview:
   - id: org
@@ -61,6 +62,32 @@ interview:
     description: The hostname to use for the workspace
     default: "{{ workspace }}.{{ default_domain }}"
     required: true
+
+  # Derives the host Caddy authorization policy name (<root>_users) from the
+  # workspace's root domain label while validating every label of domain_name
+  # before it is rendered into Docker and Caddy configuration. Subdomain labels
+  # allow underscores to match workspace names; root and TLD labels follow DNS
+  # label syntax (letters, digits, and interior hyphens only). Host Caddy
+  # validates that the policy exists and fails closed per site if absent.
+  - id: dagu_auth_policy
+    computed: >-
+      (((domain_name | lower | split('.'))[-2] | replace('-', '_')) ~ '_users')
+      if (
+        domain_name == (domain_name | trim)
+        and (domain_name | list
+             | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-') | list | length == 0)
+        and (domain_name | split('.')) | length >= 3
+        and '' not in (domain_name | split('.'))
+        and ((domain_name | split('.')) | map('first')
+             | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789') | list | length == 0)
+        and ((domain_name | split('.')) | map('last')
+             | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789') | list | length == 0)
+        and ((domain_name | split('.'))[-2] | list
+             | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-') | list | length == 0)
+        and ((domain_name | split('.'))[-1] | list
+             | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-') | list | length == 0)
+      )
+      else domain_name_must_be_a_valid_subdomain_hostname | int
 
   - id: xolotl_url
     type: text

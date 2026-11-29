@@ -53,12 +53,12 @@ The workspace-local feature, `.devcontainer/local/install.sh`, runs as root duri
 
 Nothing in the container publishes a port. The main server's Caddy reads the `caddy_*` labels in `runArgs` through this host's docker-socket-proxy and reaches the container over the shared `homelab` overlay network:
 
-- Dagu at `workflows.<workspace>.<domain>`
+- Dagu at `workflows.<workspace>.<domain>` — Dagu itself binds `127.0.0.1:8080` inside the container (unreachable directly from other containers on the shared network). Host Caddy imports `(workspace_dagu)`, enforcing OIDC login (using the `<root>_users` policy derived from the root domain label) and forwarding over mTLS to the workspace's in-container Caddy proxy on port `18080`, which verifies the edge client certificate and proxies to `127.0.0.1:8080`. **Rollout prerequisites:** host Caddy must define the `(workspace_dagu)` snippet and the matching `<root>_users` policy before rebuilding a workspace (otherwise Caddy drops that site during adaptation), and `workspace-ansible` must be synced so the container runs the `:18080` mTLS listener. Existing workspaces keep their previous `0.0.0.0:8080` route until rebuilt with this template.
 - T3Code server at `t3.<workspace>.<domain>`
 
 ## Dagu 
 
-[Dagu](https://dagu.sh) is [installed](https://github.com/wyrd-company/devcontainers/tree/main/src/features/dagu) on each devcontainer and runs as an S6-overlay service. Dagu provides scheduled or on-demand [workflows](https://github.com/boblangley/workflows) in order to perform repeatable work. It can create GitHub issues that will be managed by [Manifold](https://github.com/wyrd-company/manifold) or use a coding agent harness directly, as well as perform automatic programattic actions.
+[Dagu](https://dagu.sh) is [installed](https://github.com/wyrd-company/devcontainers/tree/main/src/features/dagu) on each devcontainer and runs as an S6-overlay service. Dagu provides scheduled or on-demand [workflows](https://docs.dagu.sh/) in order to perform repeatable work. It can create GitHub issues that will be managed by [Manifold](https://github.com/wyrd-company/manifold) or use a coding agent harness directly, as well as perform automatic programattic actions.
 
 Examples of uses includes:
 

@@ -153,10 +153,10 @@ class RenderedJsonTests(unittest.TestCase):
         self.assertNotIn("containerEnv", parse_jsonc(target / ".devcontainer/local/devcontainer-feature.json"))
 
     def test_mnemonic_vault_uses_lowercase_org(self):
-        target = self.render("mnemonic", {"org": "Iradesa", "upstream_org": "wyrd-company"})
+        target = self.render("mnemonic", {"org": "AcmeCorp", "upstream_org": "upstream-org"})
         mounts = parse_jsonc(target / ".devcontainer/devcontainer.json")["mounts"]
         self.assertEqual([mount for mount in mounts if mount["target"] == "/home/vscode/mnemonic-vault"], [{
-            "source": "/workspaces/.shared/mnemonic-vaults/iradesa",
+            "source": "/workspaces/.shared/mnemonic-vaults/acmecorp",
             "target": "/home/vscode/mnemonic-vault",
             "type": "bind",
         }])
@@ -194,13 +194,61 @@ class RenderedJsonTests(unittest.TestCase):
         return dict(line.split(": ", 1) if ": " in line else (line.rstrip(":"), "") for line in text.splitlines())
 
     def test_upstream_org_is_rendered_when_set(self):
-        config = self.config("upstream-set", {"org": "boblangley", "upstream_org": "wyrd-company"})
-        self.assertEqual(config["org"], "boblangley")
-        self.assertEqual(config["upstream_org"], '"wyrd-company"')
+        config = self.config("upstream-set", {"org": "fork-org", "upstream_org": "upstream-org"})
+        self.assertEqual(config["org"], "fork-org")
+        self.assertEqual(config["upstream_org"], '"upstream-org"')
 
     def test_upstream_org_is_empty_by_default(self):
         self.assertEqual(self.config("upstream-empty", {})["upstream_org"], '""')
         self.assertEqual(self.config("upstream-blank", {"upstream_org": ""})["upstream_org"], '""')
+
+    def test_dagu_binds_loopback_and_uses_workspace_dagu_caddy_snippet(self):
+        for slug, domain, expected_policy in (
+            ("dagu-alpha", "app.alpha.internal", "alpha_users"),
+            ("dagu-underscore-ws", "my_app.alpha.internal", "alpha_users"),
+            ("dagu-beta-case", "Mixed.Beta.Internal", "beta_users"),
+            ("dagu-hyphen", "box.my-org.example", "my_org_users"),
+            ("dagu-nested", "sub.deep.gamma.test", "gamma_users"),
+        ):
+            with self.subTest(domain=domain):
+                target = self.render(slug, {"domain_name": domain})
+                devcontainer = parse_jsonc(target / ".devcontainer/devcontainer.json")
+                self.assertEqual(
+                    devcontainer["features"]["ghcr.io/wyrd-company/devcontainers/dagu:latest"]["host"],
+                    "127.0.0.1",
+                )
+                run_args = devcontainer["runArgs"]
+                self.assertIn(f"caddy_1=workflows.{domain}", run_args)
+                self.assertIn(f"caddy_1.import=workspace_dagu {expected_policy} {{{{upstreams 18080}}}}", run_args)
+                self.assertNotIn("caddy_1.reverse_proxy={{upstreams 8080}}", run_args)
+
+    def test_dagu_auth_policy_rejects_malformed_domains(self):
+        for slug, domain in (
+            ("bad-root-only", "alpha.internal"),
+            ("bad-trailing-dot", "app.alpha.internal."),
+            ("bad-leading-dot", ".alpha.internal"),
+            ("bad-empty-label", "app..alpha.internal"),
+            ("bad-padded", "  app.alpha.test  "),
+            ("bad-subdomain-space", "bad app.alpha.test"),
+            ("bad-root-space", "app.bad root.internal"),
+            ("bad-root-underscore", "app.bad_root.test"),
+            ("bad-root-trailing-hyphen", "app.bad-.test"),
+            ("bad-root-leading-hyphen", "app.-bad.test"),
+            ("bad-tld-leading-hyphen", "app.alpha.-test"),
+            ("bad-tld-trailing-hyphen", "app.alpha.test-"),
+            ("bad-unicode-casefold", "app.\u212aeta.test"),
+        ):
+            with self.subTest(domain=domain):
+                target = self.root / "targets" / f"w{slug}"
+                answers_file = self.root / f"answers-{slug}.json"
+                answers_file.write_text(json.dumps(
+                    {"template": str(REPO), "answers": {"remote": "", "domain_name": domain}}))
+                result = subprocess.run(
+                    ["toha", "apply", str(REPO), str(target), "--answers", str(answers_file)],
+                    env=self.env, text=True, capture_output=True, timeout=120,
+                )
+                self.assertNotEqual(result.returncode, 0, f"expected failure for {domain}")
+                self.assertIn("domain_name_must_be_a_valid_subdomain_hostname", result.stdout + result.stderr)
 
 
 class JsoncParserTests(unittest.TestCase):
