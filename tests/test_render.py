@@ -205,6 +205,7 @@ class RenderedJsonTests(unittest.TestCase):
     def test_dagu_binds_loopback_and_uses_workspace_dagu_caddy_snippet(self):
         for slug, domain, expected_policy in (
             ("dagu-wyrd", "kaizen.wyrd.internal", "wyrd_users"),
+            ("dagu-wyrd-case", "Kaizen.Wyrd.Internal", "wyrd_users"),
             ("dagu-boblangley", "dev.boblangley.internal", "boblangley_users"),
             ("dagu-thelangleys", "homelab.thelangleys.internal", "thelangleys_users"),
             ("dagu-iradesa", "work.iradesa.internal", "iradesa_users"),
@@ -220,6 +221,27 @@ class RenderedJsonTests(unittest.TestCase):
                 self.assertIn(f"caddy_1=workflows.{domain}", run_args)
                 self.assertIn(f"caddy_1.import=workspace_dagu {expected_policy} {{{{upstreams 18080}}}}", run_args)
                 self.assertNotIn("caddy_1.reverse_proxy={{upstreams 8080}}", run_args)
+
+    def test_dagu_auth_policy_rejects_unsupported_domains(self):
+        for slug, domain in (
+            ("bad-external", "dev.example.com"),
+            ("bad-suffix", "dev.wyrd.example"),
+            ("bad-hyphen", "dev.wyrd-company.internal"),
+            ("bad-trailing-dot", "kaizen.wyrd.internal."),
+            ("bad-root-only", "wyrd.internal"),
+            ("bad-leading-dot", ".wyrd.internal"),
+        ):
+            with self.subTest(domain=domain):
+                target = self.root / "targets" / f"w{slug}"
+                answers_file = self.root / f"answers-{slug}.json"
+                answers_file.write_text(json.dumps(
+                    {"template": str(REPO), "answers": {"remote": "", "domain_name": domain}}))
+                result = subprocess.run(
+                    ["toha", "apply", str(REPO), str(target), "--answers", str(answers_file)],
+                    env=self.env, text=True, capture_output=True, timeout=120,
+                )
+                self.assertNotEqual(result.returncode, 0, f"expected failure for {domain}")
+                self.assertIn("domain_name_must_end_with_supported_internal_root", result.stdout + result.stderr)
 
 
 class JsoncParserTests(unittest.TestCase):

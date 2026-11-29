@@ -7,6 +7,7 @@ data:
   default_nats_url: nats://nats.internal:4222
   default_otel_endpoint_url: otel.internal:4317
   workspace_name_must_be_lowercase_letters_digits_underscore_or_hyphen: at most 63 characters, starting with a letter or digit
+  domain_name_must_end_with_supported_internal_root: "must be a subdomain of wyrd.internal, boblangley.internal, thelangleys.internal, or iradesa.internal (no trailing dot)"
 
 interview:
   - id: org
@@ -62,11 +63,19 @@ interview:
     default: "{{ workspace }}.{{ default_domain }}"
     required: true
 
+  # Must match one of the four root domains configured on host Caddy's edge
+  # caddy-security policies (wyrd_users, boblangley_users, thelangleys_users,
+  # iradesa_users); an unknown policy causes Caddy adaptation to reject the route.
   - id: dagu_auth_policy
     computed: >-
-      (((domain_name | lower | split('.'))[-2])
-       if ((domain_name | split('.')) | length >= 2)
-       else 'wyrd') ~ '_users'
+      ((domain_name | trim | lower | split('.'))[-2] ~ '_users')
+      if (
+        (domain_name | trim | lower | split('.')) | length >= 3
+        and '' not in (domain_name | trim | lower | split('.'))
+        and (domain_name | trim | lower | split('.'))[-1] == 'internal'
+        and (domain_name | trim | lower | split('.'))[-2] in ['wyrd', 'boblangley', 'thelangleys', 'iradesa']
+      )
+      else domain_name_must_end_with_supported_internal_root | int
 
   - id: xolotl_url
     type: text

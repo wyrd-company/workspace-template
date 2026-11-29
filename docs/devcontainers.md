@@ -53,7 +53,7 @@ The workspace-local feature, `.devcontainer/local/install.sh`, runs as root duri
 
 Nothing in the container publishes a port. The main server's Caddy reads the `caddy_*` labels in `runArgs` through this host's docker-socket-proxy and reaches the container over the shared `homelab` overlay network:
 
-- Dagu at `workflows.<workspace>.<domain>` — Dagu itself binds `127.0.0.1:8080` inside the container (unreachable directly from other containers on `homelab`). Host Caddy imports `(workspace_dagu)`, enforcing Pocket ID OIDC login (`<root>_users` policy for the workspace's root domain) and forwarding over mTLS to the workspace's in-container Caddy proxy on port `18080`, which verifies `edge.homelab.internal` and proxies to `127.0.0.1:8080`.
+- Dagu at `workflows.<workspace>.<domain>` — Dagu itself binds `127.0.0.1:8080` inside the container (unreachable directly from other containers on `homelab`). Host Caddy imports `(workspace_dagu)`, enforcing Pocket ID OIDC login (`<root>_users` policy for `wyrd.internal`, `boblangley.internal`, `thelangleys.internal`, or `iradesa.internal`) and forwarding over mTLS to the workspace's in-container Caddy proxy on port `18080`, which verifies `edge.homelab.internal` and proxies to `127.0.0.1:8080`. **Rollout prerequisites:** host Caddy (`thelangleys/homelab` `roles/edge`) must define the `(workspace_dagu)` snippet and `<root>_users` policies before rebuilding a workspace (otherwise Caddy adaptation rejects the `caddy_1.import` label), and `workspace-ansible` must be synced so the container runs the `:18080` mTLS listener. Existing workspaces keep their previous `0.0.0.0:8080` route until rebuilt with this template.
 - T3Code server at `t3.<workspace>.<domain>`
 
 ## Dagu 
