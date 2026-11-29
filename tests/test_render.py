@@ -204,11 +204,10 @@ class RenderedJsonTests(unittest.TestCase):
 
     def test_dagu_binds_loopback_and_uses_workspace_dagu_caddy_snippet(self):
         for slug, domain, expected_policy in (
-            ("dagu-wyrd", "kaizen.wyrd.internal", "wyrd_users"),
-            ("dagu-wyrd-case", "Kaizen.Wyrd.Internal", "wyrd_users"),
-            ("dagu-boblangley", "dev.boblangley.internal", "boblangley_users"),
-            ("dagu-thelangleys", "homelab.thelangleys.internal", "thelangleys_users"),
-            ("dagu-iradesa", "work.iradesa.internal", "iradesa_users"),
+            ("dagu-alpha", "app.alpha.internal", "alpha_users"),
+            ("dagu-beta-case", "Mixed.Beta.Internal", "beta_users"),
+            ("dagu-hyphen", "box.my-org.example", "my_org_users"),
+            ("dagu-nested", "sub.deep.gamma.test", "gamma_users"),
         ):
             with self.subTest(domain=domain):
                 target = self.render(slug, {"domain_name": domain})
@@ -222,14 +221,14 @@ class RenderedJsonTests(unittest.TestCase):
                 self.assertIn(f"caddy_1.import=workspace_dagu {expected_policy} {{{{upstreams 18080}}}}", run_args)
                 self.assertNotIn("caddy_1.reverse_proxy={{upstreams 8080}}", run_args)
 
-    def test_dagu_auth_policy_rejects_unsupported_domains(self):
+    def test_dagu_auth_policy_rejects_malformed_domains(self):
         for slug, domain in (
-            ("bad-external", "dev.example.com"),
-            ("bad-suffix", "dev.wyrd.example"),
-            ("bad-hyphen", "dev.wyrd-company.internal"),
-            ("bad-trailing-dot", "kaizen.wyrd.internal."),
-            ("bad-root-only", "wyrd.internal"),
-            ("bad-leading-dot", ".wyrd.internal"),
+            ("bad-root-only", "alpha.internal"),
+            ("bad-trailing-dot", "app.alpha.internal."),
+            ("bad-leading-dot", ".alpha.internal"),
+            ("bad-empty-label", "app..alpha.internal"),
+            ("bad-space", "app.bad root.internal"),
+            ("bad-leading-hyphen", "app.-bad.internal"),
         ):
             with self.subTest(domain=domain):
                 target = self.root / "targets" / f"w{slug}"
@@ -241,7 +240,7 @@ class RenderedJsonTests(unittest.TestCase):
                     env=self.env, text=True, capture_output=True, timeout=120,
                 )
                 self.assertNotEqual(result.returncode, 0, f"expected failure for {domain}")
-                self.assertIn("domain_name_must_end_with_supported_internal_root", result.stdout + result.stderr)
+                self.assertIn("domain_name_must_be_a_valid_subdomain_hostname", result.stdout + result.stderr)
 
 
 class JsoncParserTests(unittest.TestCase):
