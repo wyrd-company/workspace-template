@@ -74,18 +74,18 @@ interview:
       (((domain_name | lower | split('.'))[-2] | replace('-', '_')) ~ '_users')
       if (
         domain_name == (domain_name | trim)
-        and (domain_name | lower | list
-             | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789._-') | list | length == 0)
-        and (domain_name | lower | split('.')) | length >= 3
-        and '' not in (domain_name | lower | split('.'))
-        and ((domain_name | lower | split('.')) | map('first')
-             | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789') | list | length == 0)
-        and ((domain_name | lower | split('.')) | map('last')
-             | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789') | list | length == 0)
-        and ((domain_name | lower | split('.'))[-2] | list
-             | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789-') | list | length == 0)
-        and ((domain_name | lower | split('.'))[-1] | list
-             | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789-') | list | length == 0)
+        and (domain_name | list
+             | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-') | list | length == 0)
+        and (domain_name | split('.')) | length >= 3
+        and '' not in (domain_name | split('.'))
+        and ((domain_name | split('.')) | map('first')
+             | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789') | list | length == 0)
+        and ((domain_name | split('.')) | map('last')
+             | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789') | list | length == 0)
+        and ((domain_name | split('.'))[-2] | list
+             | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-') | list | length == 0)
+        and ((domain_name | split('.'))[-1] | list
+             | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-') | list | length == 0)
       )
       else domain_name_must_be_a_valid_subdomain_hostname | int
 

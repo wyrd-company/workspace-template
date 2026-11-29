@@ -236,6 +236,7 @@ class RenderedJsonTests(unittest.TestCase):
             ("bad-root-leading-hyphen", "app.-bad.test"),
             ("bad-tld-leading-hyphen", "app.alpha.-test"),
             ("bad-tld-trailing-hyphen", "app.alpha.test-"),
+            ("bad-unicode-casefold", "app.\u212aeta.test"),
         ):
             with self.subTest(domain=domain):
                 target = self.root / "targets" / f"w{slug}"
