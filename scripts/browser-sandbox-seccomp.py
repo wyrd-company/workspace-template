@@ -2,9 +2,9 @@
 """Print the browser-sandbox seccomp profile for a Docker Engine version.
 
 The profile is Docker's own default seccomp profile, as that Engine release ships it, plus the
-namespace operations Chrome's sandbox makes. Docker's default allows clone and unshare only
-without namespace flags unless the container has CAP_SYS_ADMIN, so Chrome fails with "No usable
-sandbox". The added rules allow only the flag combinations Chrome uses: mount, UTS, IPC and cgroup
+namespace operations Chrome's sandbox makes. Unless the container has CAP_SYS_ADMIN, Docker's
+default allows clone only without namespace flags, and unshare not at all, so Chrome fails with
+"No usable sandbox". The added rules allow only the flag combinations Chrome uses: mount, UTS, IPC and cgroup
 namespaces stay refused, and so does a time namespace.
 
 Usage, on the host: see docs/devcontainers.md, Seccomp profile, which installs the output only
@@ -21,10 +21,10 @@ import re
 import sys
 import urllib.request
 
-# Docker's default refuses these namespace flags without CAP_SYS_ADMIN (its clone and unshare rules'
-# mask). unshare also takes CLONE_NEWTIME, which clone cannot (that bit is part of clone's exit
-# signal), so the unshare rule masks it too: without it, the user-namespace rule would allow a time
-# namespace beside it.
+# The namespace flags Docker's default clone rule refuses without CAP_SYS_ADMIN (that rule's mask).
+# Its default refuses unshare outright. unshare also takes CLONE_NEWTIME, which clone cannot (that
+# bit is part of clone's exit signal), so the unshare rule masks it too: without it, the
+# user-namespace rule would allow a time namespace beside it.
 CLONE_NEWTIME = 0x00000080
 NAMESPACE_FLAGS = {"clone": 0x7E020000, "unshare": 0x7E020000 | CLONE_NEWTIME}
 CLONE_NEWUSER = 0x10000000
