@@ -90,13 +90,10 @@ download_openbao() {
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
 apt-get install -y --no-install-recommends ca-certificates curl jq iputils-ping snap
-# Chrome's runtime libraries and fonts. agent-browser and VHS download their own Chrome builds, and T3 previews
-# need the same libraries; without them the browser exits before it starts.
+# The t3code-server Feature installs the libraries and fonts Chrome needs to start. agent-browser and VHS run full
+# Chrome builds, which also need these; without them the browser exits before it starts.
 apt-get install -y --no-install-recommends \
-    libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 libcups2t64 \
-    libdrm2 libgbm1 libpango-1.0-0 libcairo2 libxkbcommon0 libxcomposite1 \
-    libxdamage1 libxfixes3 libxrandr2 libasound2t64 \
-    fontconfig fonts-liberation fonts-noto-color-emoji
+    libcups2t64 libdrm2 libpango-1.0-0 libcairo2 fonts-noto-color-emoji
 # ImageMagick hands PDF, PostScript and EPS input to Ghostscript.
 apt-get install -y --no-install-recommends ghostscript
 
@@ -120,6 +117,7 @@ home_mount_targets=(
     .npm
     .npm-global
     .pi
+    .t3/tools
     .t3/userdata
     mnemonic-vault
 )

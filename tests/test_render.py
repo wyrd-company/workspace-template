@@ -231,6 +231,29 @@ class RenderedJsonTests(unittest.TestCase):
                 self.assertIn(f"caddy_1.import=workspace_dagu {expected_policy} {{{{upstreams 18080}}}}", run_args)
                 self.assertNotIn("caddy_1.reverse_proxy={{upstreams 8080}}", run_args)
 
+    def test_browser_sandbox_seccomp_profile_is_on_by_default(self):
+        devcontainer = parse_jsonc(self.render("sandbox-default", {}) / ".devcontainer/devcontainer.json")
+        self.assertEqual(devcontainer["securityOpt"], ["seccomp=/workspaces/.shared/seccomp/browser-sandbox.json"])
+
+    def test_browser_sandbox_seccomp_profile_can_be_turned_off(self):
+        devcontainer = parse_jsonc(self.render("sandbox-off", {"browser_sandbox": False})
+                                   / ".devcontainer/devcontainer.json")
+        self.assertNotIn("securityOpt", devcontainer)
+
+    def test_browser_sandbox_seccomp_profile_is_left_to_the_go_feature(self):
+        devcontainer = parse_jsonc(self.render("sandbox-go", {"sdks": ["go"]}) / ".devcontainer/devcontainer.json")
+        self.assertNotIn("securityOpt", devcontainer)  # the go feature sets seccomp=unconfined for its debugger
+
+    def test_browser_sandbox_seccomp_profile_is_left_out_of_docker_in_docker(self):
+        devcontainer = parse_jsonc(self.render("sandbox-dind", {"docker": "docker-in-docker"})
+                                   / ".devcontainer/devcontainer.json")
+        self.assertNotIn("securityOpt", devcontainer)  # privileged: Docker applies no seccomp unless given one
+
+    def test_t3_browser_tools_are_a_shared_cache(self):
+        mounts = parse_jsonc(self.render("t3-tools", {}) / ".devcontainer/devcontainer.json")["mounts"]
+        self.assertIn({"source": "/workspaces/.shared/caches/t3-tools", "target": "/home/vscode/.t3/tools",
+                       "type": "bind"}, mounts)
+
     def run_args(self, slug, answers):
         return parse_jsonc(self.render(slug, answers) / ".devcontainer/devcontainer.json")["runArgs"]
 
