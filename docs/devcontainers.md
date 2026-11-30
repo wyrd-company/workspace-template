@@ -75,7 +75,7 @@ Devcontainers can, optionally, run [Docker](https://www.docker.com) server under
 
 ## Homebrew
 
-[Homebrew](https://brew.sh) is [installed](https://github.com/wyrd-company/devcontainers/tree/main/src/features/homebrew) in `/home/linuxbrew/.linuxbrew`, owned by `vscode`. The feature does not clone the `homebrew/core` tap (over 1.5 GB): Homebrew installs formulae from its JSON API, so the tap is needed only to edit or develop formulae, and `brew tap homebrew/core` adds it in a container that does. Homebrew's downloads are shared between workspaces through the `caches/homebrew` mount; Homebrew itself stays in the image.
+[Homebrew](https://brew.sh) is [installed](https://github.com/wyrd-company/devcontainers/tree/main/src/features/homebrew) in `/home/linuxbrew/.linuxbrew`, owned by `vscode`. The feature does not clone the `homebrew/core` tap (over 1.5 GB): Homebrew installs formulae from its JSON API, so the tap is needed only to edit or develop formulae, and `brew tap --force homebrew/core` adds it in a container that does. Homebrew's downloads are shared between workspaces through the `caches/homebrew` mount; Homebrew itself stays in the image.
 
 ## Rust
 
