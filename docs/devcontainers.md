@@ -195,13 +195,19 @@ workspace template's `org` answer for `<org>`. The container mounts this checkou
 `/workspaces/.shared/seccomp/browser-sandbox.json`, owned by root and readable by the user who creates the container. It is Docker's default seccomp profile, as the host's Docker release ships it, plus rules that allow only the namespaces Chrome's sandbox creates: a user namespace (`clone` and `unshare`), a user namespace with PID and network namespaces (`clone`), and a PID namespace (`clone`, for each renderer). Mount, UTS, IPC, cgroup and time namespaces stay refused. `scripts/browser-sandbox-seccomp.py` writes it; run it on the host, and again after every Docker upgrade, since a profile from an older release can refuse system calls a newer default allows. Install its output only when it succeeds, so a failed run leaves the installed profile in place, and replace the file in one rename so a container being created never reads half of it:
 
 ```sh
-profile="$(mktemp)"
-scripts/browser-sandbox-seccomp.py "$(docker version --format '{{.Server.Version}}')" > "${profile}" \
-    && python3 -m json.tool "${profile}" > /dev/null \
-    && sudo install -o root -g root -m 0644 "${profile}" /workspaces/.shared/seccomp/browser-sandbox.json.new \
-    && sudo mv /workspaces/.shared/seccomp/browser-sandbox.json.new /workspaces/.shared/seccomp/browser-sandbox.json
-rm -f "${profile}"
+(
+    set -e
+    profile="$(mktemp)"
+    trap 'rm -f "${profile}"' EXIT
+    scripts/browser-sandbox-seccomp.py "$(docker version --format '{{.Server.Version}}')" > "${profile}"
+    python3 -m json.tool "${profile}" > /dev/null
+    sudo install -d -o root -g root -m 0755 /workspaces/.shared/seccomp
+    sudo install -o root -g root -m 0644 "${profile}" /workspaces/.shared/seccomp/browser-sandbox.json.new
+    sudo mv /workspaces/.shared/seccomp/browser-sandbox.json.new /workspaces/.shared/seccomp/browser-sandbox.json
+)
 ```
+
+It creates the `seccomp` folder on a new host, and exits non-zero when any step fails.
 
 `unshare` takes one more namespace flag than `clone`, `CLONE_NEWTIME`, so its rule has its own mask that refuses a time namespace; in `clone` that bit is part of the exit signal.
 
