@@ -87,6 +87,7 @@
         {"source":"/workspaces/.shared/caches/uv/tools","target":"/home/vscode/.local/share/uv/tools","type":"bind"},
         {"source":"/workspaces/.shared/caches/gh/extensions","target":"/home/vscode/.local/share/gh/extensions","type":"bind"},
         {"source":"/workspaces/.shared/caches/browsers","target":"/home/vscode/.agent-browser/browsers","type":"bind"},
+        {"source":"/workspaces/.shared/caches/t3-tools","target":"/home/vscode/.t3/tools","type":"bind"}, // T3's headless Chrome
         {%- if 'go' in sdks %}
         {"source":"/workspaces/.shared/caches/go-pkg","target":"/go/pkg","type":"bind"},
         {%- endif %}
@@ -310,6 +311,11 @@
 
     "shutdownAction": "none",
     "overrideCommand": false,
+
+    {%- if browser_sandbox %}
+    // Docker's default seccomp profile plus clone and unshare, so Chrome can start its sandbox (docs/devcontainers.md)
+    "securityOpt": ["seccomp=/workspaces/.shared/seccomp/browser-sandbox.json"],
+    {%- endif %}
 
     "runArgs": [
         "--network={{ network }}",

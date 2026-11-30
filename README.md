@@ -12,6 +12,8 @@ The interview also asks for an optional `upstream_org`, the GitHub account the w
 
 The interview asks which Docker network the container joins, with `homelab` as the default (`default_network` in `template.yml`). The answer sets `--network` and the network alias `<workspace>.<network>.internal` in `runArgs`, and a name Docker would not accept stops the interview. See [Network](docs/devcontainers.md#network).
 
+The interview asks whether to allow Chrome's sandbox (`browser_sandbox`, yes by default). Yes starts the container with the host's seccomp profile at `/workspaces/.shared/seccomp/browser-sandbox.json`, which the host must provide. See [Seccomp profile](docs/devcontainers.md#seccomp-profile).
+
 - [Workspaces](docs/workspaces.md): the file tree and what a backup holds.
 - [Devcontainers](docs/devcontainers.md): the container, provisioning and host prerequisites.
 

@@ -140,6 +140,12 @@ interview:
   - id: uses_docker
     computed: "docker != 'none'"
 
+  - id: browser_sandbox
+    type: confirm
+    prompt: Allow Chrome's sandbox (host seccomp profile)?
+    description: Starts the container with the host's seccomp profile at /workspaces/.shared/seccomp/browser-sandbox.json, which lets Chrome create its sandbox for T3's browser and agent-browser. Answer no only on a host without that profile.
+    default: true
+
   - id: enable_gpu
     type: confirm
     prompt: Do you need GPU support?

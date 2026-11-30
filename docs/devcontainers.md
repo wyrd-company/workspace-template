@@ -41,13 +41,17 @@ failed run left unfinished.
 
 The workspace-local feature, `.devcontainer/local/install.sh`, runs as root during the image build. `installsAfter` in its `devcontainer-feature.json` names the features it follows. It:
 
-- installs the system packages the workspace's tools need, including the libraries and fonts Chrome needs to start: `agent-browser`, VHS and T3 previews each run a Chrome build, and ImageMagick reads PDF and PostScript through Ghostscript;
+- installs the system packages the workspace's tools need. The t3code-server feature installs the libraries and fonts Chrome needs to start; this script adds the ones full Chrome builds also need, since `agent-browser` and VHS run one, and Ghostscript, through which ImageMagick reads PDF and PostScript;
 - creates each missing folder above a bind mount target in the `vscode` home, owned by `vscode`. Docker creates a missing parent of a mount target as root when it starts the container, which leaves `vscode` unable to write beside the mount: `agent-browser`, for one, cannot take its session lock in `~/.agent-browser`. The script's `home_mount_targets` lists every mount target under the home, and `tests/test_render.py` fails when it differs from the rendered `mounts`, so add a new home mount to both;
 - runs each executable in `scripts.d/`, in order.
 
 ## T3Code Server
 
 [T3Code server](https://t3.codes), a coding agent control plane, is [installed](https://github.com/wyrd-company/devcontainers/tree/main/src/features/t3code-server) on each devcontainer and runs as an S6-overlay service. This is the primary agentic access to the devcontainer.
+
+T3's browser previews run a headless Chrome that T3 downloads to `~/.t3/tools`. That folder is the shared `caches/t3-tools`, so each Chrome version is downloaded once per host. T3 keeps the newest two Chrome versions there and removes older ones, so workspaces whose T3 releases pin three or more Chrome versions at once can remove one another's; T3 downloads it again on next use. `sudo t3 browser setup` installs any library or font Chrome still lacks.
+
+Chrome runs its pages in a sandbox, so a page that exploits a Chrome bug still cannot reach the agent's SSH agent, secrets or repositories. The sandbox needs a user namespace, which Docker's default seccomp profile refuses; see [Seccomp profile](#seccomp-profile). Without the profile, Chrome exits with `No usable sandbox`.
 
 ## Reverse proxy
 
@@ -171,6 +175,7 @@ Folders under `/workspaces/.shared`, owned by the `vscode` user (UID 1000):
 | --- | --- |
 | `ca-certificates` | The host's root certificates, with `homelab-root.crt` |
 | `caches/homebrew`, `caches/npm/global`, `caches/npm/local`, `caches/pnpm`, `caches/uv/packages`, `caches/uv/tools`, `caches/gh/extensions`, `caches/browsers` | Caches for every workspace |
+| `caches/t3-tools` | T3's headless Chrome, for every workspace |
 | `caches/go-pkg` | Go cache, for a workspace with the `go` SDK |
 | `caches/cargo/registry`, `caches/cargo/git` | Cargo's download caches, for a workspace with the `rust` SDK. They are mounted on those folders of `CARGO_HOME` (`/usr/local/cargo`) only, so the rust feature's `bin/` stays in the image |
 | `mnemonic-vaults/<org>` | Checkout of `main` from the GitHub account's private `memory` repository |
@@ -179,6 +184,16 @@ Before creating or updating a workspace, provision its vault at
 `/workspaces/.shared/mnemonic-vaults/<org>`. Use the lowercase value of the
 workspace template's `org` answer for `<org>`. The container mounts this checkout at
 `/home/vscode/mnemonic-vault`.
+
+### Seccomp profile
+
+`/workspaces/.shared/seccomp/browser-sandbox.json`, readable by the user who creates the container. It is Docker's default seccomp profile, for the host's Docker version, with one rule added to `syscalls`, so that Chrome can create the user namespace its sandbox runs in:
+
+```json
+{ "names": ["clone", "unshare"], "action": "SCMP_ACT_ALLOW" }
+```
+
+The container starts with it (`securityOpt` in `devcontainer.json`) unless the `browser_sandbox` answer is no. Docker reads the file when it creates the container, and fails to create it when the file is missing. Keep the base profile in step with the host's Docker: a profile from an older Docker can refuse system calls a newer default allows. No AppArmor profile is needed: under Docker's `docker-default` profile, the seccomp rule alone lets Chrome start its sandbox, on a host that restricts unprivileged user namespaces as Ubuntu 24.04 does.
 
 ### Network
 
