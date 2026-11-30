@@ -49,7 +49,7 @@ The workspace-local feature, `.devcontainer/local/install.sh`, runs as root duri
 
 [T3Code server](https://t3.codes), a coding agent control plane, is [installed](https://github.com/wyrd-company/devcontainers/tree/main/src/features/t3code-server) on each devcontainer and runs as an S6-overlay service. This is the primary agentic access to the devcontainer.
 
-T3's browser previews run a headless Chrome that T3 downloads to `~/.t3/tools`. That folder is the shared `caches/t3-tools`, so each Chrome version is downloaded once per host. T3 keeps the newest two Chrome versions there and removes older ones, so workspaces whose T3 releases pin three or more Chrome versions at once can remove one another's; T3 downloads it again on next use. `sudo t3 browser setup` installs any library or font Chrome still lacks.
+T3's browser previews run a headless Chrome that T3 downloads to `~/.t3/tools`. That folder is the shared `caches/t3-tools`, so each Chrome version is downloaded once per host. Every workspace on the host can write it, and T3 runs whatever Chrome it finds there without checking it again, so every workspace on a host must be trusted to supply Chrome to the others. T3 does not coordinate its download between workspaces: two that download the same version at the same moment can fail the second install, and T3 keeps only the newest two Chrome versions, so workspaces whose T3 releases pin three or more at once can remove one another's. In both cases T3 reports that it could not install its browser, and downloads it again on next use. `sudo t3 browser setup` installs any library or font Chrome still lacks.
 
 Chrome runs its pages in a sandbox, so a page that exploits a Chrome bug still cannot reach the agent's SSH agent, secrets or repositories. The sandbox needs a user namespace, which Docker's default seccomp profile refuses; see [Seccomp profile](#seccomp-profile). Without the profile, Chrome exits with `No usable sandbox`.
 
@@ -187,13 +187,14 @@ workspace template's `org` answer for `<org>`. The container mounts this checkou
 
 ### Seccomp profile
 
-`/workspaces/.shared/seccomp/browser-sandbox.json`, readable by the user who creates the container. It is Docker's default seccomp profile, for the host's Docker version, with one rule added to `syscalls`, so that Chrome can create the user namespace its sandbox runs in:
+`/workspaces/.shared/seccomp/browser-sandbox.json`, owned by root and readable by the user who creates the container. It is Docker's default seccomp profile, as the host's Docker release ships it, plus rules that allow only the namespaces Chrome's sandbox creates: a user namespace (`clone` and `unshare`), a user namespace with PID and network namespaces (`clone`), and a PID namespace (`clone`, for each renderer). Mount, UTS, IPC and cgroup namespaces stay refused. `scripts/browser-sandbox-seccomp.py` writes it; run it on the host, and again after every Docker upgrade, since a profile from an older release can refuse system calls a newer default allows:
 
-```json
-{ "names": ["clone", "unshare"], "action": "SCMP_ACT_ALLOW" }
+```sh
+scripts/browser-sandbox-seccomp.py "$(docker version --format '{{.Server.Version}}')" \
+    | sudo install -o root -g root -m 0644 /dev/stdin /workspaces/.shared/seccomp/browser-sandbox.json
 ```
 
-The container starts with it (`securityOpt` in `devcontainer.json`) unless the `browser_sandbox` answer is no. Docker reads the file when it creates the container, and fails to create it when the file is missing. Keep the base profile in step with the host's Docker: a profile from an older Docker can refuse system calls a newer default allows. No AppArmor profile is needed: under Docker's `docker-default` profile, the seccomp rule alone lets Chrome start its sandbox, on a host that restricts unprivileged user namespaces as Ubuntu 24.04 does.
+The container starts with it (`securityOpt` in `devcontainer.json`) unless the `browser_sandbox` answer is no or the workspace has the `go` SDK, whose feature turns seccomp off for its debugger. The container's creator reads the file: Menagerie needs a devcontainer-builder release that sends the file's JSON to Docker, as `docker run` does, and fails to create the container when the file is missing. No AppArmor profile is needed: under Docker's `docker-default` profile, these rules alone let Chrome start its sandbox, on a host that restricts unprivileged user namespaces as Ubuntu 24.04 does.
 
 ### Network
 

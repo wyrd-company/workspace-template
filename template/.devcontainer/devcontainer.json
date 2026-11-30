@@ -312,8 +312,9 @@
     "shutdownAction": "none",
     "overrideCommand": false,
 
-    {%- if browser_sandbox %}
-    // Docker's default seccomp profile plus clone and unshare, so Chrome can start its sandbox (docs/devcontainers.md)
+    {%- if browser_sandbox and 'go' not in sdks %}
+    // Docker's default seccomp profile plus the namespaces Chrome's sandbox creates (docs/devcontainers.md).
+    // The go SDK's feature turns seccomp off for its debugger, which already lets Chrome start.
     "securityOpt": ["seccomp=/workspaces/.shared/seccomp/browser-sandbox.json"],
     {%- endif %}
 
