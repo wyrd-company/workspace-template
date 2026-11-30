@@ -123,6 +123,15 @@ class RenderedJsonTests(unittest.TestCase):
         self.assertIn("ghcr.io/wyrd-company/devcontainers/docker-outside-of-docker:latest", features)
         self.assertNotIn("ghcr.io/devcontainers/features/rust:1", features)
 
+    def test_homebrew_feature_skips_core_checkout_and_runs_before_local(self):
+        target = self.render("homebrew", {})
+        features = parse_jsonc(target / ".devcontainer/devcontainer.json")["features"]
+        homebrew = [feature for feature in features if "/homebrew:" in feature]
+        # Ours does not clone the 1.5 GB homebrew/core tap into the image; meaningful-ooo's does.
+        self.assertEqual(homebrew, ["ghcr.io/wyrd-company/devcontainers/homebrew:1"])
+        local = parse_jsonc(target / ".devcontainer/local/devcontainer-feature.json")
+        self.assertIn("ghcr.io/wyrd-company/devcontainers/homebrew", local["installsAfter"])
+
     def test_rust_mounts_only_cargo_caches_and_keeps_rustup_first_on_path(self):
         target = self.render("rust", {"sdks": ["rust"]})
         devcontainer = parse_jsonc(target / ".devcontainer/devcontainer.json")
