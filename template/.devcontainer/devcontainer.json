@@ -41,7 +41,7 @@
         "ghcr.io/wyrd-company/devcontainers/go:latest": {},
         {%- endif %}
         "ghcr.io/wyrd-company/devcontainers/grok-cli:1": {}, // Grok through Xolotl
-        "ghcr.io/meaningful-ooo/devcontainer-features/homebrew:2": {},
+        "ghcr.io/wyrd-company/devcontainers/homebrew:1": {}, // no homebrew/core checkout: formulae come from the API
         "./local": {}, // workspace-local feature: runs scripts.d/* at image build
         "ghcr.io/devcontainers/features/node:2": {},
         "ghcr.io/wyrd-company/devcontainers/opentelemetry-collector:latest": {
