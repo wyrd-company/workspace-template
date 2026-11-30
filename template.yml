@@ -4,9 +4,11 @@ description: A devcontainer workspace with agent, workflow, and memory folders
 data:
   default_org: wyrd-company
   default_domain: wyrd.internal
+  default_network: homelab
   default_nats_url: nats://nats.internal:4222
   default_otel_endpoint_url: otel.internal:4317
   workspace_name_must_be_lowercase_letters_digits_underscore_or_hyphen: at most 63 characters, starting with a letter or digit
+  network_name_must_be_a_docker_network_name: "letters, digits, underscore, dot or hyphen, starting with a letter or digit"
   domain_name_must_be_a_valid_subdomain_hostname: "must have at least three non-empty labels (e.g. workspace.org.internal) with letters, digits, or hyphens in the root domain label"
 
 interview:
@@ -62,6 +64,24 @@ interview:
     description: The hostname to use for the workspace
     default: "{{ workspace }}.{{ default_domain }}"
     required: true
+
+  - id: network
+    type: text
+    prompt: Docker network
+    description: The Docker network the container joins, shared with the host's Caddy. Menagerie checks that it exists on the host. The container's network alias is <workspace>.<network>.internal.
+    default: "{{ default_network }}"
+    required: true
+
+  # Computed, like validated_workspace, so a name that is not a Docker network name stops the
+  # interview before a file is written, and so that nothing is rendered into runArgs unchecked.
+  # The error quotes this expression.
+  - id: validated_network
+    computed: >-
+      network
+      if (network | length > 0
+          and network[0] in 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+          and network | list | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-') | list | length == 0)
+      else network_name_must_be_a_docker_network_name | int
 
   # Derives the host Caddy authorization policy name (<root>_users) from the
   # workspace's root domain label while validating every label of domain_name

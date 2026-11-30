@@ -51,7 +51,7 @@ The workspace-local feature, `.devcontainer/local/install.sh`, runs as root duri
 
 ## Reverse proxy
 
-Nothing in the container publishes a port. The main server's Caddy reads the `caddy_*` labels in `runArgs` through this host's docker-socket-proxy and reaches the container over the shared `homelab` overlay network:
+Nothing in the container publishes a port. The main server's Caddy reads the `caddy_*` labels in `runArgs` through this host's docker-socket-proxy and reaches the container over the shared overlay network (`homelab` unless the `network` answer says otherwise):
 
 - Dagu at `workflows.<workspace>.<domain>` — Dagu itself binds `127.0.0.1:8080` inside the container (unreachable directly from other containers on the shared network). Host Caddy imports `(workspace_dagu)`, enforcing OIDC login (using the `<root>_users` policy derived from the root domain label) and forwarding over mTLS to the workspace's in-container Caddy proxy on port `18080`, which verifies the edge client certificate and proxies to `127.0.0.1:8080`. **Rollout prerequisites:** host Caddy must define the `(workspace_dagu)` snippet and the matching `<root>_users` policy before rebuilding a workspace (otherwise Caddy drops that site during adaptation), and `workspace-ansible` must be synced so the container runs the `:18080` mTLS listener. Existing workspaces keep their previous `0.0.0.0:8080` route until rebuilt with this template.
 - T3Code server at `t3.<workspace>.<domain>`
@@ -176,9 +176,9 @@ Before creating or updating a workspace, provision its vault at
 workspace template's `org` answer for `<org>`. The container mounts this checkout at
 `/home/vscode/mnemonic-vault`.
 
-### `homelab` network
+### Network
 
-A Docker network called `homelab` that containers can attach to, shared with the main server's Caddy.
+A Docker network that containers can attach to, shared with the main server's Caddy. It is called `homelab` unless the workspace's `network` answer (default `default_network` in `template.yml`) names another, so a host whose network has a different name needs no edit to the rendered `devcontainer.json`. The answer sets `--network=<network>` and the container's alias on it, `<workspace>.<network>.internal`. The host must have that network: Menagerie reports a missing one with the other host prerequisites. The alias follows the network because it is the container's name on that network: Docker resolves it only for containers attached to the network, so an alias in a `homelab.internal` zone would name a network the container is not on. A name that is not a Docker network name (letters, digits, `_`, `.` and `-`, starting with a letter or digit) stops the interview before a file is written, with a template error on `validated_network`, which ends in `invalid float literal` for the reason given under the workspace name rule.
 
 ### Wyrwood policies and Xolotl key policy
 

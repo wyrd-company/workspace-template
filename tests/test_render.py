@@ -222,6 +222,45 @@ class RenderedJsonTests(unittest.TestCase):
                 self.assertIn(f"caddy_1.import=workspace_dagu {expected_policy} {{{{upstreams 18080}}}}", run_args)
                 self.assertNotIn("caddy_1.reverse_proxy={{upstreams 8080}}", run_args)
 
+    def run_args(self, slug, answers):
+        return parse_jsonc(self.render(slug, answers) / ".devcontainer/devcontainer.json")["runArgs"]
+
+    def test_network_defaults_to_homelab(self):
+        run_args = self.run_args("network-default", {})
+        self.assertIn("--network=homelab", run_args)
+        alias = run_args[run_args.index("--network-alias") + 1]
+        self.assertEqual(alias, "wnetwork-default.homelab.internal")
+
+    def test_network_and_alias_follow_the_answer(self):
+        run_args = self.run_args("network-custom", {"network": "Acme_net-2.x"})
+        self.assertIn("--network=Acme_net-2.x", run_args)
+        self.assertNotIn("--network=homelab", run_args)
+        alias = run_args[run_args.index("--network-alias") + 1]
+        self.assertEqual(alias, "wnetwork-custom.Acme_net-2.x.internal")
+        self.assertFalse([arg for arg in run_args if "homelab" in arg])
+
+    def test_network_rejects_names_docker_would_not_accept(self):
+        for slug, network in (
+            ("net-bad-space", "bad net"),
+            ("net-bad-leading-hyphen", "-net"),
+            ("net-bad-leading-dot", ".net"),
+            ("net-bad-quote", 'a"b'),
+            ("net-bad-slash", "a/b"),
+            ("net-bad-comma", "a,b"),
+        ):
+            with self.subTest(network=network):
+                target = self.root / "targets" / f"w{slug}"
+                answers_file = self.root / f"answers-{slug}.json"
+                answers_file.write_text(json.dumps(
+                    {"template": str(REPO), "answers": {"remote": "", "network": network}}))
+                result = subprocess.run(
+                    ["toha", "apply", str(REPO), str(target), "--answers", str(answers_file)],
+                    env=self.env, text=True, capture_output=True, timeout=120,
+                )
+                self.assertNotEqual(result.returncode, 0, f"expected failure for {network!r}")
+                self.assertIn("network_name_must_be_a_docker_network_name", result.stdout + result.stderr)
+                self.assertFalse(target.exists())
+
     def test_dagu_auth_policy_rejects_malformed_domains(self):
         for slug, domain in (
             ("bad-root-only", "alpha.internal"),
