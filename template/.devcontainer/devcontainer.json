@@ -312,8 +312,8 @@
     "overrideCommand": false,
 
     "runArgs": [
-        "--network=homelab",
-        "--network-alias", "{{ workspace }}.homelab.internal",
+        "--network={{ network }}",
+        "--network-alias", "{{ workspace }}.{{ network }}.internal",
         "--restart", "unless-stopped", // back up after a host reboot
         "-l", "devcontainer.id=${devcontainerId}",
         "-h", "{{ domain_name }}",
