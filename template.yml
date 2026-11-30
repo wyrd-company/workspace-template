@@ -143,7 +143,7 @@ interview:
   - id: browser_sandbox
     type: confirm
     prompt: Allow Chrome's sandbox (host seccomp profile)?
-    description: Starts the container with the host's seccomp profile at /workspaces/.shared/seccomp/browser-sandbox.json, which lets Chrome create its sandbox for T3's browser and agent-browser. Answer no only on a host without that profile. The go SDK turns seccomp off for its debugger, so with go the profile is not used.
+    description: Starts the container with the host's seccomp profile at /workspaces/.shared/seccomp/browser-sandbox.json, which lets Chrome create its sandbox for T3's browser and agent-browser. Answer no only on a host without that profile. The profile is not used with the go SDK, which turns seccomp off for its debugger, or with docker-in-docker, whose privileged container runs without seccomp.
     default: true
 
   - id: enable_gpu

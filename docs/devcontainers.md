@@ -49,7 +49,12 @@ The workspace-local feature, `.devcontainer/local/install.sh`, runs as root duri
 
 [T3Code server](https://t3.codes), a coding agent control plane, is [installed](https://github.com/wyrd-company/devcontainers/tree/main/src/features/t3code-server) on each devcontainer and runs as an S6-overlay service. This is the primary agentic access to the devcontainer.
 
-T3's browser previews run a headless Chrome that T3 downloads to `~/.t3/tools`. That folder is the shared `caches/t3-tools`, so each Chrome version is downloaded once per host. Every workspace on the host can write it, and T3 runs whatever Chrome it finds there without checking it again, so every workspace on a host must be trusted to supply Chrome to the others. T3 does not coordinate its download between workspaces: two that download the same version at the same moment can fail the second install, and T3 keeps only the newest two Chrome versions, so workspaces whose T3 releases pin three or more at once can remove one another's. In both cases T3 reports that it could not install its browser, and downloads it again on next use. `sudo t3 browser setup` installs any library or font Chrome still lacks.
+T3's browser previews run a headless Chrome that T3 downloads to `~/.t3/tools`. That folder is the shared `caches/t3-tools`, so the first workspace to need a Chrome version downloads it and the others on the host use that copy. Every workspace on the host can write it, and T3 runs whatever Chrome it finds there without checking it again, so every workspace on a host must be trusted to supply Chrome to the others. T3 does not coordinate its download between workspaces, which can fail in two ways:
+
+- Two workspaces that first need the same version at the same moment both download it. The second to finish removes the first's copy before putting its own in place, which can fail its install, or a Chrome the first already started.
+- After each install, T3 keeps the version it installed and the highest other version, and removes the rest. A workspace whose T3 release needs a version removed this way downloads it again the next time it needs the browser.
+
+A failed install makes T3 report that it could not install its browser; it tries again on next use. `sudo t3 browser setup` installs any library or font Chrome still lacks.
 
 Chrome runs its pages in a sandbox, so a page that exploits a Chrome bug still cannot reach the agent's SSH agent, secrets or repositories. The sandbox needs a user namespace, which Docker's default seccomp profile refuses; see [Seccomp profile](#seccomp-profile). Without the profile, Chrome exits with `No usable sandbox`.
 
@@ -187,14 +192,26 @@ workspace template's `org` answer for `<org>`. The container mounts this checkou
 
 ### Seccomp profile
 
-`/workspaces/.shared/seccomp/browser-sandbox.json`, owned by root and readable by the user who creates the container. It is Docker's default seccomp profile, as the host's Docker release ships it, plus rules that allow only the namespaces Chrome's sandbox creates: a user namespace (`clone` and `unshare`), a user namespace with PID and network namespaces (`clone`), and a PID namespace (`clone`, for each renderer). Mount, UTS, IPC and cgroup namespaces stay refused. `scripts/browser-sandbox-seccomp.py` writes it; run it on the host, and again after every Docker upgrade, since a profile from an older release can refuse system calls a newer default allows:
+`/workspaces/.shared/seccomp/browser-sandbox.json`, owned by root and readable by the user who creates the container. It is Docker's default seccomp profile, as the host's Docker release ships it, plus rules that allow only the namespaces Chrome's sandbox creates: a user namespace (`clone` and `unshare`), a user namespace with PID and network namespaces (`clone`), and a PID namespace (`clone`, for each renderer). Mount, UTS, IPC, cgroup and time namespaces stay refused. `scripts/browser-sandbox-seccomp.py` writes it; run it on the host, and again after every Docker upgrade, since a profile from an older release can refuse system calls a newer default allows. Install its output only when it succeeds, so a failed run leaves the installed profile in place, and replace the file in one rename so a container being created never reads half of it:
 
 ```sh
-scripts/browser-sandbox-seccomp.py "$(docker version --format '{{.Server.Version}}')" \
-    | sudo install -o root -g root -m 0644 /dev/stdin /workspaces/.shared/seccomp/browser-sandbox.json
+profile="$(mktemp)"
+scripts/browser-sandbox-seccomp.py "$(docker version --format '{{.Server.Version}}')" > "${profile}" \
+    && python3 -m json.tool "${profile}" > /dev/null \
+    && sudo install -o root -g root -m 0644 "${profile}" /workspaces/.shared/seccomp/browser-sandbox.json.new \
+    && sudo mv /workspaces/.shared/seccomp/browser-sandbox.json.new /workspaces/.shared/seccomp/browser-sandbox.json
+rm -f "${profile}"
 ```
 
-The container starts with it (`securityOpt` in `devcontainer.json`) unless the `browser_sandbox` answer is no or the workspace has the `go` SDK, whose feature turns seccomp off for its debugger. The container's creator reads the file: Menagerie needs a devcontainer-builder release that sends the file's JSON to Docker, as `docker run` does, and fails to create the container when the file is missing. No AppArmor profile is needed: under Docker's `docker-default` profile, these rules alone let Chrome start its sandbox, on a host that restricts unprivileged user namespaces as Ubuntu 24.04 does.
+`unshare` takes one more namespace flag than `clone`, `CLONE_NEWTIME`, so its rule has its own mask that refuses a time namespace; in `clone` that bit is part of the exit signal.
+
+The container starts with it (`securityOpt` in `devcontainer.json`) unless the `browser_sandbox` answer is no, the workspace has the `go` SDK, whose feature turns seccomp off for its debugger, or `docker` is `docker-in-docker`, whose privileged container runs without seccomp. Docker applies a profile it is given even to a privileged container, which would change what the nested Docker can do. The container's creator reads the file, and fails to create the container when the file is missing.
+
+**Rollout prerequisites**, before a template with this profile and the shorter local package list is used:
+
+- Menagerie must run a devcontainer-builder release that sends the file's JSON to Docker, as `docker run` does. Earlier releases send the path, which Docker refuses.
+- The t3code-server Feature release that installs Chrome's libraries and fonts (its `browserDependencies` option) must be published, since the local feature no longer installs them. The template uses the Feature's `latest` tag; a workspace that pins an older Feature version or digest must move to that release.
+- Each host must have the profile and the `caches/t3-tools` folder. No AppArmor profile is needed: under Docker's `docker-default` profile, these rules alone let Chrome start its sandbox, on a host that restricts unprivileged user namespaces as Ubuntu 24.04 does.
 
 ### Network
 

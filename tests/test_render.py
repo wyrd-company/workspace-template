@@ -244,6 +244,11 @@ class RenderedJsonTests(unittest.TestCase):
         devcontainer = parse_jsonc(self.render("sandbox-go", {"sdks": ["go"]}) / ".devcontainer/devcontainer.json")
         self.assertNotIn("securityOpt", devcontainer)  # the go feature sets seccomp=unconfined for its debugger
 
+    def test_browser_sandbox_seccomp_profile_is_left_out_of_docker_in_docker(self):
+        devcontainer = parse_jsonc(self.render("sandbox-dind", {"docker": "docker-in-docker"})
+                                   / ".devcontainer/devcontainer.json")
+        self.assertNotIn("securityOpt", devcontainer)  # privileged: Docker applies no seccomp unless given one
+
     def test_t3_browser_tools_are_a_shared_cache(self):
         mounts = parse_jsonc(self.render("t3-tools", {}) / ".devcontainer/devcontainer.json")["mounts"]
         self.assertIn({"source": "/workspaces/.shared/caches/t3-tools", "target": "/home/vscode/.t3/tools",
