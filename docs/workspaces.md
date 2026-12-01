@@ -120,7 +120,11 @@ scripts/migrate-t3-state.py --dry-run /workspaces/<workspace>
 scripts/migrate-t3-state.py /workspaces/<workspace>
 ```
 
-3. Upgrade the workspace in Menagerie (or run `toha apply --update` and rebuild the devcontainer).
+3. Upgrade the workspace in Menagerie. If you update manually with Toha instead, pass the template source recorded in the workspace's `.toha.json` (updated to the target version or ref) and the workspace path, then rebuild the devcontainer:
+
+```sh
+toha apply <template-source> /workspaces/<workspace> --update
+```
 
 The script refuses to run while the workspace container is running (so SQLite files under `state/t3` are not moved out from under a live `t3code-server`), keeps `state/t3/.gitignore` in place, preserves `state/t3`'s ownership and permissions on `userdata/`, and is idempotent. Toha's upgrade hooks run against a tracked-only temporary candidate checkout and never see gitignored `state/` files, which is why the migration runs on the host.
 

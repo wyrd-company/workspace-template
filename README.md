@@ -14,6 +14,8 @@ The interview asks which Docker network the container joins, with `homelab` as t
 
 The interview asks whether to allow Chrome's sandbox (`browser_sandbox`, yes by default). Yes starts the container with the host's seccomp profile at `/workspaces/.shared/seccomp/browser-sandbox.json`, which the host must provide. See [Seccomp profile](docs/devcontainers.md#seccomp-profile).
 
+T3Code's per-workspace state is mounted from three directories under `state/t3/` (`userdata/`, `scratch/`, and `worktrees/`). Existing workspaces created from earlier releases mounted `state/t3/` directly at `~/.t3/userdata`: stop the workspace container and run `scripts/migrate-t3-state.py` on the host before upgrading, or T3Code will start with an empty `state/t3/userdata/`. See [Migrating from earlier releases](docs/workspaces.md#migrating-from-earlier-releases).
+
 - [Workspaces](docs/workspaces.md): the file tree and what a backup holds.
 - [Devcontainers](docs/devcontainers.md): the container, provisioning and host prerequisites.
 
