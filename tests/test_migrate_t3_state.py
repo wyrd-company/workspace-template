@@ -109,21 +109,37 @@ class MigrateT3StateTests(unittest.TestCase):
         self.assertTrue((t3 / "statev2.sqlite").exists())
 
     def test_handles_post_upgrade_empty_subdirs_with_gitignore(self):
-        ws = self.make_workspace("post-upgrade", t3_mode=0o700)
+        for slug, legacy_mode in (("post-upgrade-0700", 0o700), ("post-upgrade-0770", 0o770)):
+            with self.subTest(legacy_mode=oct(legacy_mode)):
+                ws = self.make_workspace(slug, t3_mode=legacy_mode)
+                t3 = ws / "state" / "t3"
+                for sub in ("userdata", "scratch", "worktrees"):
+                    (t3 / sub).mkdir()
+                    os.chmod(t3 / sub, 0o755)
+                    (t3 / sub / ".gitignore").write_text("/*\n!/.gitignore\n", encoding="utf-8")
+
+                code, _, err = self.run_cli(["--skip-docker-check", str(ws)])
+                self.assertEqual(code, 0, err)
+                self.assertTrue((t3 / "userdata" / ".gitignore").is_file())
+                self.assertEqual(stat.S_IMODE((t3 / "userdata").stat().st_mode), legacy_mode)
+                self.assertEqual(stat.S_IMODE((t3 / "scratch").stat().st_mode), 0o755)
+                self.assertEqual(stat.S_IMODE((t3 / "worktrees").stat().st_mode), 0o755)
+                self.assertEqual((t3 / "userdata" / "statev2.sqlite").read_bytes(), b"sqlite-db")
+                self.assertFalse((t3 / "statev2.sqlite").exists())
+
+    def test_refuses_when_nonempty_userdata_mode_mismatches_legacy_dir(self):
+        ws = self.make_workspace("nonempty-mode-mismatch", t3_mode=0o700)
         t3 = ws / "state" / "t3"
-        for sub in ("userdata", "scratch", "worktrees"):
-            (t3 / sub).mkdir()
-            os.chmod(t3 / sub, 0o755)
-            (t3 / sub / ".gitignore").write_text("/*\n!/.gitignore\n", encoding="utf-8")
+        (t3 / "userdata").mkdir()
+        os.chmod(t3 / "userdata", 0o755)
+        (t3 / "userdata" / "existing.txt").write_text("existing\n", encoding="utf-8")
 
         code, _, err = self.run_cli(["--skip-docker-check", str(ws)])
-        self.assertEqual(code, 0, err)
-        self.assertTrue((t3 / "userdata" / ".gitignore").is_file())
-        self.assertEqual(stat.S_IMODE((t3 / "userdata").stat().st_mode), 0o700)
-        self.assertEqual(stat.S_IMODE((t3 / "scratch").stat().st_mode), 0o755)
-        self.assertEqual(stat.S_IMODE((t3 / "worktrees").stat().st_mode), 0o755)
-        self.assertEqual((t3 / "userdata" / "statev2.sqlite").read_bytes(), b"sqlite-db")
-        self.assertFalse((t3 / "statev2.sqlite").exists())
+        self.assertEqual(code, 1)
+        self.assertIn("0755", err)
+        self.assertIn("0700", err)
+        self.assertTrue((t3 / "statev2.sqlite").is_file())
+        self.assertFalse((t3 / "scratch").exists())
 
     def test_refuses_when_preexisting_userdata_owner_mismatches_as_non_root(self):
         ws = self.make_workspace("owner-mismatch", t3_mode=0o700)

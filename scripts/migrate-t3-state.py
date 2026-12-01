@@ -217,6 +217,16 @@ def migrate_workspace(workspace_arg, *, dry_run=False, skip_docker_check=False):
                 f"{userdata_dir} is owned by {userdata_stat.st_uid}:{userdata_stat.st_gid}, "
                 f"expected {uid}:{gid} to match {t3_dir}; fix ownership or re-run as root before migrating."
             )
+        current_mode = stat.S_IMODE(userdata_stat.st_mode)
+        existing_userdata = [
+            entry.name for entry in os.scandir(userdata_dir) if entry.name != ".gitignore"
+        ]
+        if current_mode != userdata_mode and existing_userdata:
+            raise MigrationError(
+                f"{userdata_dir} already contains files and has mode {current_mode:04o}, "
+                f"which differs from {t3_dir} ({userdata_mode:04o}); "
+                f"align its permissions (for example 'chmod {userdata_mode:04o} {userdata_dir}') before re-running."
+            )
 
     created = []
     for sub in SUBDIRS:
@@ -229,14 +239,13 @@ def migrate_workspace(workspace_arg, *, dry_run=False, skip_docker_check=False):
         if (userdata_stat.st_uid, userdata_stat.st_gid) != (uid, gid):
             os.chown(userdata_dir, uid, gid)
         current_mode = stat.S_IMODE(userdata_stat.st_mode)
-        target_mode = current_mode & userdata_mode
-        if target_mode != current_mode:
+        if current_mode != userdata_mode:
             try:
-                os.chmod(userdata_dir, target_mode)
+                os.chmod(userdata_dir, userdata_mode)
             except PermissionError as error:
                 raise MigrationError(
-                    f"could not set mode {oct(target_mode)} on {userdata_dir} to match {t3_dir}; "
-                    f"run 'chmod {target_mode:04o} {userdata_dir}' (or re-run as root) before migrating."
+                    f"could not set mode {userdata_mode:04o} on {userdata_dir} to match {t3_dir}; "
+                    f"run 'chmod {userdata_mode:04o} {userdata_dir}' (or re-run as root) before migrating."
                 ) from error
 
     moved = []
