@@ -194,8 +194,18 @@
         },
         // T3Code =============================================================
         {   // T3Code server userdata
-            "source": "${localWorkspaceFolder}/state/t3",
+            "source": "${localWorkspaceFolder}/state/t3/userdata",
             "target": "/home/vscode/.t3/userdata",
+            "type": "bind"
+        },
+        {   // T3Code scratch files
+            "source": "${localWorkspaceFolder}/state/t3/scratch",
+            "target": "/home/vscode/.t3/scratch",
+            "type": "bind"
+        },
+        {   // T3Code git worktrees
+            "source": "${localWorkspaceFolder}/state/t3/worktrees",
+            "target": "/home/vscode/.t3/worktrees",
             "type": "bind"
         },
         // Tasks ==============================================================

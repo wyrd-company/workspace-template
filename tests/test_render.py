@@ -254,6 +254,46 @@ class RenderedJsonTests(unittest.TestCase):
         self.assertIn({"source": "/workspaces/.shared/caches/t3-tools", "target": "/home/vscode/.t3/tools",
                        "type": "bind"}, mounts)
 
+    def test_t3_state_mounts_userdata_scratch_and_worktrees_and_ignores_runtime_files(self):
+        target = self.render("t3-state", {})
+        mounts = parse_jsonc(target / ".devcontainer/devcontainer.json")["mounts"]
+        t3_state_mounts = [mount for mount in mounts if mount["source"].startswith("${localWorkspaceFolder}/state/t3")]
+        self.assertEqual(t3_state_mounts, [
+            {"source": "${localWorkspaceFolder}/state/t3/userdata", "target": "/home/vscode/.t3/userdata",
+             "type": "bind"},
+            {"source": "${localWorkspaceFolder}/state/t3/scratch", "target": "/home/vscode/.t3/scratch",
+             "type": "bind"},
+            {"source": "${localWorkspaceFolder}/state/t3/worktrees", "target": "/home/vscode/.t3/worktrees",
+             "type": "bind"},
+        ])
+        for rel in (
+            "state/t3/.gitignore",
+            "state/t3/userdata/.gitignore",
+            "state/t3/scratch/.gitignore",
+            "state/t3/worktrees/.gitignore",
+        ):
+            self.assertTrue((target / rel).is_file(), f"missing {rel}")
+
+        # Runtime files under state/t3/{userdata,scratch,worktrees} and stray files in state/t3 stay out of backups.
+        (target / "state/t3/stray.txt").write_text("stray\n")
+        (target / "state/t3/userdata/statev2.sqlite").write_bytes(b"db")
+        (target / "state/t3/scratch/note.txt").write_text("scratch\n")
+        (target / "state/t3/worktrees/repo").mkdir()
+        (target / "state/t3/worktrees/repo/file.txt").write_text("wt\n")
+        status = subprocess.run(
+            ["git", "-C", str(target), "status", "--porcelain", "-uall", "--", "state/t3"],
+            text=True, capture_output=True, check=True,
+        )
+        self.assertEqual(
+            sorted(status.stdout.splitlines()),
+            [
+                "?? state/t3/.gitignore",
+                "?? state/t3/scratch/.gitignore",
+                "?? state/t3/userdata/.gitignore",
+                "?? state/t3/worktrees/.gitignore",
+            ],
+        )
+
     def run_args(self, slug, answers):
         return parse_jsonc(self.render(slug, answers) / ".devcontainer/devcontainer.json")["runArgs"]
 

@@ -14,11 +14,13 @@ The interview asks which Docker network the container joins, with `homelab` as t
 
 The interview asks whether to allow Chrome's sandbox (`browser_sandbox`, yes by default). Yes starts the container with the host's seccomp profile at `/workspaces/.shared/seccomp/browser-sandbox.json`, which the host must provide. See [Seccomp profile](docs/devcontainers.md#seccomp-profile).
 
+T3Code's per-workspace state is mounted from three directories under `state/t3/` (`userdata/`, `scratch/`, and `worktrees/`). Existing workspaces created from earlier releases mounted `state/t3/` directly at `~/.t3/userdata`: stop the workspace container and run `scripts/migrate-t3-state.py` on the host before upgrading, or T3Code will start with an empty `state/t3/userdata/`. See [Migrating from earlier releases](docs/workspaces.md#migrating-from-earlier-releases).
+
 - [Workspaces](docs/workspaces.md): the file tree and what a backup holds.
 - [Devcontainers](docs/devcontainers.md): the container, provisioning and host prerequisites.
 
 ## Tests
 
-`python3 -m unittest discover -s tests` also checks `scripts/browser-sandbox-seccomp.py` with its downloads stubbed, and renders the template with `toha` for every Docker option, with no SDKs, each SDK alone and all of them, and parses each JSON file it writes as JSONC (comments and trailing commas allowed, duplicate keys rejected). A dropped comma between Jinja conditionals otherwise shows up only when a devcontainer fails to rebuild. It needs only `toha` and `python3`, and also renders with `upstream_org` set and empty and checks `config.yml`, and with the default and a non-default Docker network. It takes about a second: run it before every commit to `template/` and before tagging.
+`python3 -m unittest discover -s tests` also checks `scripts/browser-sandbox-seccomp.py` (with its downloads stubbed) and `scripts/migrate-t3-state.py`, and renders the template with `toha` for every Docker option, with no SDKs, each SDK alone and all of them, and parses each JSON file it writes as JSONC (comments and trailing commas allowed, duplicate keys rejected). A dropped comma between Jinja conditionals otherwise shows up only when a devcontainer fails to rebuild. It needs only `toha` and `python3`, and also renders with `upstream_org` set and empty and checks `config.yml`, and with the default and a non-default Docker network. It takes about a second: run it before every commit to `template/` and before tagging.
 
 `tests/provisioning.sh` renders the template and checks its `customizations.menagerie` block against Menagerie's schema, the workspace name rule, and that nothing checks the container at start. It needs `toha`, `dcb`, a Docker daemon, `jq`, and `python3` with `jsonschema` on `PATH`, and `MENAGERIE_SCHEMA` set to Menagerie's `menagerie-customization.schema.json`. Run it in a sandbox.
