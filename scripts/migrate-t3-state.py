@@ -209,11 +209,35 @@ def migrate_workspace(workspace_arg, *, dry_run=False, skip_docker_check=False):
     uid, gid = t3_stat.st_uid, t3_stat.st_gid
     userdata_mode = stat.S_IMODE(t3_stat.st_mode)
 
+    userdata_existed = userdata_dir.is_dir()
+    if userdata_existed and entries_to_move:
+        userdata_stat = os.lstat(userdata_dir)
+        if (userdata_stat.st_uid, userdata_stat.st_gid) != (uid, gid) and os.geteuid() != 0:
+            raise MigrationError(
+                f"{userdata_dir} is owned by {userdata_stat.st_uid}:{userdata_stat.st_gid}, "
+                f"expected {uid}:{gid} to match {t3_dir}; fix ownership or re-run as root before migrating."
+            )
+
     created = []
     for sub in SUBDIRS:
         mode = userdata_mode if sub == "userdata" else 0o755
         if ensure_subdir(t3_dir / sub, mode, uid, gid, dry_run):
             created.append(sub)
+
+    if userdata_existed and entries_to_move and not dry_run:
+        userdata_stat = os.lstat(userdata_dir)
+        if (userdata_stat.st_uid, userdata_stat.st_gid) != (uid, gid):
+            os.chown(userdata_dir, uid, gid)
+        current_mode = stat.S_IMODE(userdata_stat.st_mode)
+        target_mode = current_mode & userdata_mode
+        if target_mode != current_mode:
+            try:
+                os.chmod(userdata_dir, target_mode)
+            except PermissionError as error:
+                raise MigrationError(
+                    f"could not set mode {oct(target_mode)} on {userdata_dir} to match {t3_dir}; "
+                    f"run 'chmod {target_mode:04o} {userdata_dir}' (or re-run as root) before migrating."
+                ) from error
 
     moved = []
     for name in entries_to_move:

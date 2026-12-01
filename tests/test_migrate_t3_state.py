@@ -109,17 +109,65 @@ class MigrateT3StateTests(unittest.TestCase):
         self.assertTrue((t3 / "statev2.sqlite").exists())
 
     def test_handles_post_upgrade_empty_subdirs_with_gitignore(self):
-        ws = self.make_workspace("post-upgrade")
+        ws = self.make_workspace("post-upgrade", t3_mode=0o700)
         t3 = ws / "state" / "t3"
         for sub in ("userdata", "scratch", "worktrees"):
             (t3 / sub).mkdir()
+            os.chmod(t3 / sub, 0o755)
             (t3 / sub / ".gitignore").write_text("/*\n!/.gitignore\n", encoding="utf-8")
 
         code, _, err = self.run_cli(["--skip-docker-check", str(ws)])
         self.assertEqual(code, 0, err)
         self.assertTrue((t3 / "userdata" / ".gitignore").is_file())
+        self.assertEqual(stat.S_IMODE((t3 / "userdata").stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE((t3 / "scratch").stat().st_mode), 0o755)
+        self.assertEqual(stat.S_IMODE((t3 / "worktrees").stat().st_mode), 0o755)
         self.assertEqual((t3 / "userdata" / "statev2.sqlite").read_bytes(), b"sqlite-db")
         self.assertFalse((t3 / "statev2.sqlite").exists())
+
+    def test_refuses_when_preexisting_userdata_owner_mismatches_as_non_root(self):
+        ws = self.make_workspace("owner-mismatch", t3_mode=0o700)
+        t3 = ws / "state" / "t3"
+        (t3 / "userdata").mkdir()
+        real_lstat = os.lstat
+
+        def fake_lstat(path, *args, **kwargs):
+            st = real_lstat(path, *args, **kwargs)
+            if Path(path) == t3 / "userdata":
+                fake = list(st)
+                fake[stat.ST_UID] = st.st_uid + 1
+                return os.stat_result(fake)
+            return st
+
+        with mock.patch("os.geteuid", return_value=1000), mock.patch("os.lstat", side_effect=fake_lstat):
+            code, _, err = self.run_cli(["--skip-docker-check", str(ws)])
+        self.assertEqual(code, 1)
+        self.assertIn("owned by", err)
+        self.assertTrue((t3 / "statev2.sqlite").is_file())
+        self.assertFalse((t3 / "scratch").exists())
+
+    def test_chowns_and_tightens_preexisting_userdata_when_run_as_root(self):
+        ws = self.make_workspace("root-preexisting", t3_mode=0o700)
+        t3 = ws / "state" / "t3"
+        (t3 / "userdata").mkdir()
+        os.chmod(t3 / "userdata", 0o755)
+        real_lstat = os.lstat
+        t3_stat = real_lstat(t3)
+
+        def fake_lstat(path, *args, **kwargs):
+            st = real_lstat(path, *args, **kwargs)
+            if Path(path) == t3 / "userdata":
+                fake = list(st)
+                fake[stat.ST_UID] = st.st_uid + 1
+                return os.stat_result(fake)
+            return st
+
+        with mock.patch("os.geteuid", return_value=0), mock.patch("os.lstat", side_effect=fake_lstat), \
+                mock.patch("os.chown") as chown_mock:
+            code, _, err = self.run_cli(["--skip-docker-check", str(ws)])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(stat.S_IMODE((t3 / "userdata").stat().st_mode), 0o700)
+        self.assertIn(mock.call(t3 / "userdata", t3_stat.st_uid, t3_stat.st_gid), chown_mock.call_args_list)
 
     def test_refuses_when_destination_collides_without_moving_anything(self):
         ws = self.make_workspace("collision")
