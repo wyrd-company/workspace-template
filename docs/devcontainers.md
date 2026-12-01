@@ -12,7 +12,7 @@ All devcontainers in the workspace use Wyrd Company's [Ubuntu base image](https:
 /etc/workspace/config.yml          # r/o mount of the workspace config.yml (the template answers)
 /etc/claude-code/ /etc/codex/ /etc/grok/   # harness system settings, rendered by workspace-ansible
 /etc/dagu/ /etc/trowel/ /etc/opentelemetry-collector/   # service configs, rendered by workspace-ansible
-/home/vscode/                      # `vscode` profile: .claude, .codex, .gemini, .pi, .t3/userdata are workspace mounts (state/)
+/home/vscode/                      # `vscode` profile: .claude, .codex, .gemini, .pi, .t3/{userdata,scratch,worktrees} are workspace mounts (state/)
 │   ├── .agents/skills/            # built real-directory skills view read by Pi and Codex
 │   ├── .claude/skills/            # per-skill links into ~/.agents/skills for Claude Code
 │   ├── .local/share/skills/base/  # clean main clone of wyrd-company/skills; skill PRs use worktrees of it
@@ -47,7 +47,7 @@ The workspace-local feature, `.devcontainer/local/install.sh`, runs as root duri
 
 ## T3Code Server
 
-[T3Code server](https://t3.codes), a coding agent control plane, is [installed](https://github.com/wyrd-company/devcontainers/tree/main/src/features/t3code-server) on each devcontainer and runs as an S6-overlay service. This is the primary agentic access to the devcontainer.
+[T3Code server](https://t3.codes), a coding agent control plane, is [installed](https://github.com/wyrd-company/devcontainers/tree/main/src/features/t3code-server) on each devcontainer and runs as an S6-overlay service. This is the primary agentic access to the devcontainer. Its per-workspace state (`~/.t3/userdata`, `~/.t3/scratch`, and `~/.t3/worktrees`) is bind-mounted from `state/t3/{userdata,scratch,worktrees}`; see [Migrating from earlier releases](workspaces.md#migrating-from-earlier-releases) when upgrading an existing workspace.
 
 T3's browser previews run a headless Chrome that T3 downloads to `~/.t3/tools`. That folder is the shared `caches/t3-tools`, so the first workspace to need a Chrome version downloads it and the others on the host use that copy. Every workspace on the host can write it, and T3 runs whatever Chrome it finds there without checking it again, so every workspace on a host must be trusted to supply Chrome to the others. T3 does not coordinate its download between workspaces, which can fail in two ways:
 

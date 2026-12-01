@@ -24,7 +24,10 @@ operator's identity and key.
 │   ├── deck/                      # ~/.local/share/deck
 │   ├── git-operators/             # ~/.local/state/git-operators (each thread's Git operator)
 │   ├── pi/                        # ~/.pi
-│   ├── t3/                        # ~/.t3/userdata
+│   ├── t3/
+│   │   ├── scratch/               # ~/.t3/scratch
+│   │   ├── userdata/              # ~/.t3/userdata
+│   │   └── worktrees/             # ~/.t3/worktrees
 │   └── workflows/                 # ~/.local/share/dagu (Dagu state)
 ├── tasks/                         # /tasks: worktree of branch workspace/{workspace} of tasks
 ├── workflows/                     # /workflows
@@ -63,7 +66,7 @@ Menagerie commits and pushes the workspace's Git repository. The `.gitignore` fi
 | --- | --- |
 | `.devcontainer/`, `config.yml`, `.toha.json`, `.gitignore` | Yes |
 | `skills/` | Yes. Workspace-wide skill overlays |
-| `state/.gitignore`, `state/*/.gitignore` | Yes, only these nine files under `state/` |
+| `state/.gitignore`, `state/*/.gitignore`, `state/t3/*/.gitignore` | Yes, only the `.gitignore` files for the state folders |
 | Anything else under `state/` | No |
 | `repos/`, `tasks/`, `workflows/` | No. Their contents are Git repositories with their own remotes |
 | `docker/` | No |
@@ -83,21 +86,43 @@ This stores agent-specific state. Git ignores all of it except each folder's `.g
 - `deck` is where deck stores its state
 - `git-operators` is the registry of which operator each T3 thread commits as (`git operator set`), so a rebuild does not unregister every thread
 - `pi` is where the local pi profile is stored
-- `t3` is where the t3code server user data is stored
+- `t3` holds the T3Code server persistent directories (`userdata`, `scratch`, and `worktrees`)
 - `workflows` is where Dagu stores its state
 
 The settings each harness must enforce are not here: workspace-ansible renders them into `/etc/claude-code/` and `/etc/codex/`.
 
 ### `t3`
 
-This stores the [T3Code](https://t3.codes) server user/state data directory.
+This stores the [T3Code](https://t3.codes) server's per-workspace state under three subdirectories:
 
-The following files are provided as `chezmoi` [dotfiles](https://github.com/wyrd-company/workspace-dotfiles):
+- `userdata/` mounts at `~/.t3/userdata` (server database, logs, secrets, provider state, and settings)
+- `scratch/` mounts at `~/.t3/scratch` (scratch directories created by T3Code)
+- `worktrees/` mounts at `~/.t3/worktrees` (Git worktrees created by T3Code)
+
+The following files inside `userdata/` are provided as `chezmoi` [dotfiles](https://github.com/wyrd-company/workspace-dotfiles):
 
 ```dotfiles
 ├── keybindings.json # dotfile
 └── settings.json # dotfile
 ```
+
+#### Migrating from earlier releases
+
+Earlier releases mounted `state/t3` directly at `~/.t3/userdata`. Upgrading an existing workspace without migrating its `state/t3` contents leaves T3Code starting with an empty `state/t3/userdata`.
+
+Run `scripts/migrate-t3-state.py` on the host before upgrading each workspace in Menagerie:
+
+1. Stop the workspace in Menagerie (or run `docker stop devcontainer-<workspace>` on the host).
+2. Preview, then run the migration on the host:
+
+```sh
+scripts/migrate-t3-state.py --dry-run /workspaces/<workspace>
+scripts/migrate-t3-state.py /workspaces/<workspace>
+```
+
+3. Upgrade the workspace in Menagerie (or run `toha apply --update` and rebuild the devcontainer).
+
+The script refuses to run while the workspace container is running (so SQLite files under `state/t3` are not moved out from under a live `t3code-server`), keeps `state/t3/.gitignore` in place, preserves `state/t3`'s ownership and permissions on `userdata/`, and is idempotent. Toha's upgrade hooks run against a tracked-only temporary candidate checkout and never see gitignored `state/` files, which is why the migration runs on the host.
 
 ## `repos`
 
