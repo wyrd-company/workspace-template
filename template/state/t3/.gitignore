@@ -1,3 +1,7 @@
-# Credentials, history and databases: never in a backup
+# T3Code state. Each subfolder's own .gitignore keeps its contents out;
+# anything else here is ignored, so stray files stay out too.
 /*
 !/.gitignore
+!/scratch/
+!/userdata/
+!/worktrees/

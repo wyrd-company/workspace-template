@@ -117,8 +117,10 @@ home_mount_targets=(
     .npm
     .npm-global
     .pi
+    .t3/scratch
     .t3/tools
     .t3/userdata
+    .t3/worktrees
     mnemonic-vault
 )
 
