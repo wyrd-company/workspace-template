@@ -34,8 +34,7 @@ interview:
   # the error quotes this expression.
   - id: validated_workspace
     computed: >-
-      workspace
-      if (workspace | length <= 63
+      workspace if (workspace | length <= 63
           and workspace[0] in 'abcdefghijklmnopqrstuvwxyz0123456789'
           and workspace | list | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789_-') | list | length == 0)
       else workspace_name_must_be_lowercase_letters_digits_underscore_or_hyphen | int
@@ -77,8 +76,7 @@ interview:
   # The error quotes this expression.
   - id: validated_network
     computed: >-
-      network
-      if (network | length > 0
+      network if (network | length > 0
           and network[0] in 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
           and network | list | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-') | list | length == 0)
       else network_name_must_be_a_docker_network_name | int
@@ -91,8 +89,7 @@ interview:
   # validates that the policy exists and fails closed per site if absent.
   - id: dagu_auth_policy
     computed: >-
-      (((domain_name | lower | split('.'))[-2] | replace('-', '_')) ~ '_users')
-      if (
+      (((domain_name | lower | split('.'))[-2] | replace('-', '_')) ~ '_users') if (
         domain_name == (domain_name | trim)
         and (domain_name | list
              | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-') | list | length == 0)
@@ -106,8 +103,7 @@ interview:
              | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-') | list | length == 0)
         and ((domain_name | split('.'))[-1] | list
              | reject('in', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-') | list | length == 0)
-      )
-      else domain_name_must_be_a_valid_subdomain_hostname | int
+      ) else domain_name_must_be_a_valid_subdomain_hostname | int
 
   - id: xolotl_url
     type: text
@@ -120,8 +116,8 @@ interview:
     type: multiselect
     prompt: SDKs
     description: Which SDKs to install. Node will always be added.
-    options: [ bun, dart, dotnet, flutter, go, node, python, rust ]
-    default: [ node ]
+    options: [bun, dart, dotnet, flutter, go, node, python, rust]
+    default: [node]
 
   - id: rust_targets
     type: text
@@ -134,7 +130,7 @@ interview:
     type: select
     prompt: Docker support
     description: Installs a devcontainer feature for Docker
-    options: [ none, docker-in-docker, docker-outside-of-docker ]
+    options: [none, docker-in-docker, docker-outside-of-docker]
     default: none
 
   - id: uses_docker
