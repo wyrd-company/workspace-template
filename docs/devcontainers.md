@@ -31,11 +31,7 @@ All devcontainers in the workspace use Wyrd Company's [Ubuntu base image](https:
 $WORKSPACE_HOME/docker/            # docker-outside-of-docker only: compose projects, at their host path
 ```
 
-The bare clones and worktrees are created inside the container by workspace-ansible's `container.yml`, which
-the Ansible feature runs at every start. They are cloned over HTTPS as `wyrd-automation[bot]`. Missing
-workspace branches are created as orphan branches and pushed, and `/workflows/local` is initialized from the
-toha template on `main`. Re-running it is a no-op for anything already set up, and resumes a worktree a
-failed run left unfinished.
+The bare clones and worktrees are created inside the container by workspace-ansible's `container.yml`, which the Ansible feature runs at every start. They are cloned over HTTPS as `wyrd-automation[bot]`. Missing workspace branches are created as orphan branches and pushed, and `/workflows/local` is initialized from the toha template on `main`. Re-running it is a no-op for anything already set up, and resumes a worktree a failed run left unfinished.
 
 ## Local feature
 
@@ -117,12 +113,7 @@ Docker refuses to create the container while that directory is missing, and the 
 6. `docker start devcontainer-<workspace>`.
 7. `dcb run-user-commands` runs the lifecycle commands.
 
-Steps 3 and 6 are a workaround. `dcb up` always starts the container, and the image's s6 startup services, such as
-the Ansible feature's playbook run, start with it whatever `--skip-post-create` says. So the first start runs them
-before the container is bound and they find no sockets; the start in step 6 runs them again with the sockets. Once
-dcb can create a container without starting it
-([devcontainer-builder#80](https://github.com/wyrd-company/devcontainer-builder/issues/80)), steps 2, 3 and 6 become
-one create.
+Steps 3 and 6 are a workaround. `dcb up` always starts the container, and the image's s6 startup services, such as the Ansible feature's playbook run, start with it whatever `--skip-post-create` says. So the first start runs them before the container is bound and they find no sockets; the start in step 6 runs them again with the sockets. Once dcb can create a container without starting it ([devcontainer-builder#80](https://github.com/wyrd-company/devcontainer-builder/issues/80)), steps 2, 3 and 6 become one create.
 
 Later rebuilds keep the name, so the binding and directory carry over.
 
@@ -185,10 +176,7 @@ Folders under `/workspaces/.shared`, owned by the `vscode` user (UID 1000):
 | `caches/cargo/registry`, `caches/cargo/git` | Cargo's download caches, for a workspace with the `rust` SDK. They are mounted on those folders of `CARGO_HOME` (`/usr/local/cargo`) only, so the rust feature's `bin/` stays in the image |
 | `mnemonic-vaults/<org>` | Checkout of `main` from the GitHub account's private `memory` repository |
 
-Before creating or updating a workspace, provision its vault at
-`/workspaces/.shared/mnemonic-vaults/<org>`. Use the lowercase value of the
-workspace template's `org` answer for `<org>`. The container mounts this checkout at
-`/home/vscode/mnemonic-vault`.
+Before creating or updating a workspace, provision its vault at `/workspaces/.shared/mnemonic-vaults/<org>`. Use the lowercase value of the workspace template's `org` answer for `<org>`. The container mounts this checkout at `/home/vscode/mnemonic-vault`.
 
 ### Seccomp profile
 

@@ -1,14 +1,8 @@
 # Workspaces
 
-A workspace is a devcontainer dedicated to a product or theme, such as `toolchain`,
-together with the local file tree it serves. It is a standardized environment for
-agents and the people directing them.
+A workspace is a devcontainer dedicated to a product or theme, such as `toolchain`, together with the local file tree it serves. It is a standardized environment for agents and the people directing them.
 
-Operators primarily work through agents via T3 Code. If they connect through SSH
-or VS Code, they use the same shared `vscode` execution account. A workspace does
-not provide a separate operating system account or personal configuration profile
-for each human. Git commits and pushes use the explicitly selected human
-operator's identity and key.
+Operators primarily work through agents via T3 Code. If they connect through SSH or VS Code, they use the same shared `vscode` execution account. A workspace does not provide a separate operating system account or personal configuration profile for each human. Git commits and pushes use the explicitly selected human operator's identity and key.
 
 ```tree
 ├── .devcontainer/                 # /etc/devcontainer (r/o; local/scripts.d writable)
@@ -45,18 +39,11 @@ operator's identity and key.
 
 ## Standardization
 
-`workspace-ansible` and `workspace-dotfiles` work together to standardize the
-workspace. Their boundary follows configuration ownership: Ansible manages
-root-owned configuration, and dotfiles manages configuration owned by `vscode`.
-Both provide common workspace configuration.
+`workspace-ansible` and `workspace-dotfiles` work together to standardize the workspace. Their boundary follows configuration ownership: Ansible manages root-owned configuration, and dotfiles manages configuration owned by `vscode`. Both provide common workspace configuration.
 
-Prefer configuring common settings in `/etc/**` when supported by the application.
-When an application requires settings in the execution account's home directory,
-manage those settings through dotfiles. The application's use of a user-level
-configuration file does not imply a human operator's personal preferences.
+Prefer configuring common settings in `/etc/**` when supported by the application. When an application requires settings in the execution account's home directory, manage those settings through dotfiles. The application's use of a user-level configuration file does not imply a human operator's personal preferences.
 
-The same framing is included in the generated `workspace/AGENTS.md`, so agents
-receive it as workspace-wide context.
+The same framing is included in the generated `workspace/AGENTS.md`, so agents receive it as workspace-wide context.
 
 ## Backups
 
@@ -172,8 +159,7 @@ Shared sub-dag workflows, scripts, and tests are in the `main` branch/folder:
 
 This folder contains the actual devcontainer workspace, bind mounted to `/workspace`.
 
-It could be a single monorepo.
-It could be an umbrella folder containing multiple repositories.
+It could be a single monorepo. It could be an umbrella folder containing multiple repositories.
 
 ## `AGENTS.md`
 
