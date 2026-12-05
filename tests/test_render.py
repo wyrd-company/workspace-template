@@ -202,6 +202,10 @@ class RenderedJsonTests(unittest.TestCase):
         text = (self.render(index, answers) / "config.yml").read_text()
         return dict(line.split(": ", 1) if ": " in line else (line.rstrip(":"), "") for line in text.splitlines())
 
+    def test_sdks_are_rendered_as_one_yaml_list(self):
+        text = (self.render("sdks-list", {"sdks": ["node", "python"]}) / "config.yml").read_text()
+        self.assertIn("sdks:\n  - node\n  - python\n", text)
+
     def test_upstream_org_is_rendered_when_set(self):
         config = self.config("upstream-set", {"org": "fork-org", "upstream_org": "upstream-org"})
         self.assertEqual(config["org"], "fork-org")
