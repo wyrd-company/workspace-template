@@ -311,14 +311,14 @@ class RenderedJsonTests(unittest.TestCase):
         run_args = self.run_args("network-default", {})
         self.assertIn("--network=homelab", run_args)
         alias = run_args[run_args.index("--network-alias") + 1]
-        self.assertEqual(alias, "wnetwork-default.homelab.internal")
+        self.assertEqual(alias, "wnetwork-default.wyrd-company.homelab.internal")
 
     def test_network_and_alias_follow_the_answer(self):
-        run_args = self.run_args("network-custom", {"network": "Acme_net-2.x"})
+        run_args = self.run_args("network-custom", {"network": "Acme_net-2.x", "org": "acme-org"})
         self.assertIn("--network=Acme_net-2.x", run_args)
         self.assertNotIn("--network=homelab", run_args)
         alias = run_args[run_args.index("--network-alias") + 1]
-        self.assertEqual(alias, "wnetwork-custom.Acme_net-2.x.internal")
+        self.assertEqual(alias, "wnetwork-custom.acme-org.Acme_net-2.x.internal")
         self.assertFalse([arg for arg in run_args if "homelab" in arg])
 
     def test_network_rejects_names_docker_would_not_accept(self):
