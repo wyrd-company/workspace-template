@@ -206,6 +206,12 @@ class RenderedJsonTests(unittest.TestCase):
         text = (self.render("sdks-list", {"sdks": ["node", "python"]}) / "config.yml").read_text()
         self.assertIn("sdks:\n  - node\n  - python\n", text)
 
+    def test_docker_option_is_rendered_into_config_yml(self):
+        self.assertEqual(self.config("docker-default", {})["docker"], "none")
+        for option in DOCKER:
+            with self.subTest(docker=option):
+                self.assertEqual(self.config(f"docker-{option}", {"docker": option})["docker"], option)
+
     def test_upstream_org_is_rendered_when_set(self):
         config = self.config("upstream-set", {"org": "fork-org", "upstream_org": "upstream-org"})
         self.assertEqual(config["org"], "fork-org")
