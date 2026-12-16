@@ -331,7 +331,7 @@
 
     "runArgs": [
         "--network={{ network }}",
-        "--network-alias", "{{ workspace }}.{{ network }}.internal",
+        "--network-alias", "{{ workspace }}.{{org}}.{{ network }}.internal",
         "--restart", "unless-stopped", // back up after a host reboot
         "-l", "devcontainer.id=${devcontainerId}",
         "-h", "{{ domain_name }}",
