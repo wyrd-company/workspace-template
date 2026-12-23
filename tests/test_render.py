@@ -156,7 +156,20 @@ class RenderedJsonTests(unittest.TestCase):
                 "KIROSHI_AGENT_ENROLL_CODE_VAULT_PATH": enrollment_path,
             },
         )
-        self.assertIn("kiroshi-agent-start", (target / ".devcontainer/local/install.sh").read_text())
+        install_lines = (target / ".devcontainer/local/install.sh").read_text().splitlines()
+        for line in (
+            "kiroshi_service_dir=/etc/s6-overlay/s6-rc.d/kiroshi-agent",
+            r'''printf 'oneshot\n' >"${kiroshi_service_dir}/type"''',
+            r'''printf '/usr/local/bin/kiroshi-agent-start\n' >"${kiroshi_service_dir}/up"''',
+            'touch "${kiroshi_service_dir}/dependencies.d/t3code-server"',
+            "touch /etc/s6-overlay/user-bundles.d/user/contents.d/kiroshi-agent",
+            "cat >/usr/local/bin/kiroshi-agent-start <<'EOF'",
+            "#!/command/with-contenv bash",
+            "exec s6-setuidgid vscode env HOME=/home/vscode USER=vscode /usr/local/share/kiroshi/post-start.sh",
+            "chmod 0755 /usr/local/bin/kiroshi-agent-start",
+        ):
+            with self.subTest(s6_install_line=line):
+                self.assertIn(line, install_lines)
 
     def test_homebrew_feature_skips_core_checkout_and_runs_before_local(self):
         target = self.render("homebrew", {})

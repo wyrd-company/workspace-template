@@ -163,9 +163,11 @@ Menagerie reads the container name from `runArgs`, selects policies, issues the 
 
 A workspace name holds lowercase letters, digits, `_` and `-`, starts with a letter or digit, and has at most 63 characters, so that it can name a Xolotl key and be a Wyrwood policy value. Any other name stops the interview before a file is written, with a template error on `validated_workspace` that quotes the rule. Toha has no way to raise a message of a template's own, so the error ends in `invalid float literal`. No answer or configured default can replace the name.
 
-### No start check
+### Container startup
 
-An opted-in Kiroshi Agent needs a readable enrollment code at first start. If the start reports a missing or denied code, restore access or store a fresh code, then stop and start the workspace. Other workspace provisioning checks run after the startup playbook has applied the dotfiles and installed their tools.
+For workspaces without Kiroshi, the template has no `postStartCommand` and checks nothing at container start. The container cannot be tested until the dotfiles are applied. Tools such as `bao` come from workspace-dotfiles during the startup playbook, so a check at start would race them and fail the Menagerie job that started the container.
+
+An opted-in Kiroshi Agent needs a readable enrollment code at first start. If the Agent fails to start, check `/var/lib/kiroshi/supervisor.log` for the reason. Restore access or store a fresh code as needed, then stop and start the workspace.
 
 ## Host prerequisites
 
