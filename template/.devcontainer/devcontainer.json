@@ -12,12 +12,12 @@
         {%- if 'bun' in sdks %}
         "ghcr.io/rails/devcontainer/features/bun": {},
         {%- endif %}
-        "ghcr.io/wyrd-company/devcontainers/antigravity-cli:1": {}, // Google subscription, signed in once
+        "ghcr.io/wyrd-company/devcontainers/antigravity-cli:1": {}, // Google subscription, signed in once. T3 Code routes model requests through Xolotl by default.
         "ghcr.io/wyrd-company/devcontainers/caddy:1": {},
         "ghcr.io/wyrd-company/devcontainers/caddy-header-auth:1": {}, // local forward_auth helper for Xolotl MCP
         "ghcr.io/devcontainer-community/devcontainer-features/chezmoi.io:1": {},
         "ghcr.io/wyrd-company/devcontainers/claude-code-cli:latest": {}, // Anthropic models through Xolotl
-        "ghcr.io/wyrd-company/devcontainers/codex-cli:latest": {}, // every other model through Xolotl
+        "ghcr.io/wyrd-company/devcontainers/codex-cli:latest": {}, // model requests through Xolotl
         "ghcr.io/wyrd-company/devcontainers/dagu:latest": {
             "configPath": "/etc/dagu/config.yml",
             "host": "127.0.0.1" // loopback only; host Caddy reaches Dagu via in-container mTLS proxy on :18080
