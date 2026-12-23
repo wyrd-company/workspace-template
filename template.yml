@@ -108,7 +108,7 @@ interview:
   - id: xolotl_url
     type: text
     prompt: Xolotl gateway URL
-    description: Claude Code, Codex and Grok reach their models through this gateway.
+    description: Claude Code, Codex and Grok use this gateway for model requests. Antigravity in T3 Code uses its HTTPS forward proxy by default.
     default: https://xolotl.internal
     required: true
 
