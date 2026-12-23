@@ -12,7 +12,7 @@
         {%- if 'bun' in sdks %}
         "ghcr.io/rails/devcontainer/features/bun": {},
         {%- endif %}
-        "ghcr.io/wyrd-company/devcontainers/antigravity-cli:1": {}, // Google subscription, signed in once. T3 Code routes model requests through Xolotl by default.
+        "ghcr.io/wyrd-company/devcontainers/antigravity-cli:1": {}, // Google subscription, signed in once; T3 Code's Antigravity sessions use Xolotl's forward proxy
         "ghcr.io/wyrd-company/devcontainers/caddy:1": {},
         "ghcr.io/wyrd-company/devcontainers/caddy-header-auth:1": {}, // local forward_auth helper for Xolotl MCP
         "ghcr.io/devcontainer-community/devcontainer-features/chezmoi.io:1": {},

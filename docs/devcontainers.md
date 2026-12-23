@@ -136,7 +136,7 @@ See the [Vector feature upgrade guide](https://github.com/wyrd-company/devcontai
 
 Claude Code (Anthropic models), Codex CLI and Grok CLI (grok-4.7) talk to the [Xolotl](https://wyrd.foo/docs/xolotl/) gateway (`xolotl_url`). None holds an API key. The settings rendered by workspace-ansible read the key through `vault.sock`. Menagerie sets `MENAGERIE_XOLOTL_KEY` to its `<key policy>/<key name>` address in the container. The workspace configuration passes that address to workspace-ansible.
 
-By default, T3 Code routes model requests from every Antigravity instance through [Xolotl's HTTPS forward proxy](https://github.com/wyrd-company/workspace-ansible/blob/7a465de3e07372ab9524f8a77b7dfcdd4ffffbcd/README.md#L16).
+Antigravity reaches Xolotl another way. T3 Code's managed policy sets `HTTPS_PROXY` and `NO_PROXY` on the Antigravity provider instances it runs, pointing at a loopback bridge to [Xolotl's HTTPS forward-proxy listener](https://github.com/wyrd-company/workspace-ansible/blob/7a465de3e07372ab9524f8a77b7dfcdd4ffffbcd/README.md#L16), which is separate from `xolotl_url`. Those sessions' HTTPS requests outside `NO_PROXY`, model requests included, go through Xolotl. `agy` run from a terminal does not get the policy. The bridge is on when the workspace has a Xolotl key and upstream, and `xolotl_forward_proxy_enabled: false` turns it off.
 
 Clients without dynamic MCP header helpers (such as Antigravity) reach Xolotl's MCP gateway through a loopback-only Caddy proxy (`http://127.0.0.1:18317/mcp`) backed by `caddy-header-auth`, which runs `/usr/local/bin/xolotl-mcp-headers` per request.
 
