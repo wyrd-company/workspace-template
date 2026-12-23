@@ -167,7 +167,7 @@ A workspace name holds lowercase letters, digits, `_` and `-`, starts with a let
 
 For workspaces without Kiroshi, the template has no `postStartCommand` and checks nothing at container start. The container cannot be tested until the dotfiles are applied. Tools such as `bao` come from workspace-dotfiles during the startup playbook, so a check at start would race them and fail the Menagerie job that started the container.
 
-An opted-in Kiroshi Agent needs a readable enrollment code at first start. If the Agent fails to start, check `/var/lib/kiroshi/supervisor.log` for the reason. Restore access or store a fresh code as needed, then stop and start the workspace.
+An opted-in Kiroshi Agent needs a readable enrollment code at first start. Check the startup output for configuration errors such as an unsupported Controller hostname, and check `/var/lib/kiroshi/supervisor.log` for enrollment errors such as a missing or denied code. Once the configuration or code is corrected, stop and start the workspace.
 
 ## Host prerequisites
 

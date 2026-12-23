@@ -158,13 +158,14 @@ for script in scripts.d/*; do
 done
 {%- if kiroshi_enabled %}
 # Docker starts the workspace directly after a daemon restart. Run the Feature's
-# idempotent startup hook from s6 as well as through the Dev Container lifecycle.
+# hook after legacy services so an enrollment failure leaves those services running.
 kiroshi_service_dir=/etc/s6-overlay/s6-rc.d/kiroshi-agent
 install -d -m 0755 "${kiroshi_service_dir}/dependencies.d"
 printf 'oneshot\n' >"${kiroshi_service_dir}/type"
 printf '/usr/local/bin/kiroshi-agent-start\n' >"${kiroshi_service_dir}/up"
 touch "${kiroshi_service_dir}/dependencies.d/t3code-server"
-touch /etc/s6-overlay/user-bundles.d/user/contents.d/kiroshi-agent
+touch "${kiroshi_service_dir}/dependencies.d/legacy-services"
+touch /etc/s6-overlay/user-bundles.d/user2/contents.d/kiroshi-agent
 
 cat >/usr/local/bin/kiroshi-agent-start <<'EOF'
 #!/command/with-contenv bash

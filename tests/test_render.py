@@ -137,7 +137,7 @@ class RenderedJsonTests(unittest.TestCase):
                 config = parse_jsonc(target / ".devcontainer/devcontainer.json")
                 self.assertFalse(any(ref.startswith(feature_prefix) for ref in config["features"]))
                 self.assertFalse(any(key.startswith("KIROSHI_") for key in config["containerEnv"]))
-                self.assertNotIn("kiroshi-agent-start", (target / ".devcontainer/local/install.sh").read_text())
+                self.assertNotIn("kiroshi", (target / ".devcontainer/local/install.sh").read_text())
 
         target = self.render("kiroshi-enabled", {
             "kiroshi_controller_origin": origin,
@@ -162,7 +162,8 @@ class RenderedJsonTests(unittest.TestCase):
             r'''printf 'oneshot\n' >"${kiroshi_service_dir}/type"''',
             r'''printf '/usr/local/bin/kiroshi-agent-start\n' >"${kiroshi_service_dir}/up"''',
             'touch "${kiroshi_service_dir}/dependencies.d/t3code-server"',
-            "touch /etc/s6-overlay/user-bundles.d/user/contents.d/kiroshi-agent",
+            'touch "${kiroshi_service_dir}/dependencies.d/legacy-services"',
+            "touch /etc/s6-overlay/user-bundles.d/user2/contents.d/kiroshi-agent",
             "cat >/usr/local/bin/kiroshi-agent-start <<'EOF'",
             "#!/command/with-contenv bash",
             "exec s6-setuidgid vscode env HOME=/home/vscode USER=vscode /usr/local/share/kiroshi/post-start.sh",
