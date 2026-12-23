@@ -42,6 +42,13 @@
         {%- endif %}
         "ghcr.io/wyrd-company/devcontainers/grok-cli:1": {}, // Grok through Xolotl
         "ghcr.io/wyrd-company/devcontainers/homebrew:1": {}, // no homebrew/core checkout: formulae come from the API
+        {%- if kiroshi_enabled %}
+        // Kiroshi Feature 0.2.0
+        "ghcr.io/wyrd-company/kiroshi-features/kiroshi@sha256:c2f00649d7b8868b5b1d20755e0fd8f226457db3ed005db3faa9dbe640e83d7b": {
+            "role": "agent",
+            "controllerOrigin": {{ kiroshi_controller_origin | trim | tojson }}
+        },
+        {%- endif %}
         "./local": {}, // workspace-local feature: runs scripts.d/* at image build
         "ghcr.io/devcontainers/features/node:2": {},
         "ghcr.io/wyrd-company/devcontainers/opentelemetry-collector:latest": {
@@ -308,6 +315,12 @@
         "DEVCONTAINER_ID": "${devcontainerId}",
         "HOST_HOSTNAME": "${localEnv:HOST_HOSTNAME}",
         "KYNES_SERVICE_URL": "https://kynes.internal",
+        {%- if kiroshi_enabled %}
+        "KIROSHI_AGENT_ENROLL_CODE_VAULT_AUTH_MODE": "none",
+        "KIROSHI_AGENT_ENROLL_CODE_VAULT_KEY": "code",
+        "KIROSHI_AGENT_ENROLL_CODE_VAULT_MOUNT": "kv",
+        "KIROSHI_AGENT_ENROLL_CODE_VAULT_PATH": {{ kiroshi_enrollment_path | trim | tojson }},
+        {%- endif %}
         "NODE_EXTRA_CA_CERTS": "/usr/local/share/ca-certificates/homelab-root.crt",
         "NPM_CONFIG_PREFIX": "/home/vscode/.npm-global",
         "ORG": "{{ org }}",

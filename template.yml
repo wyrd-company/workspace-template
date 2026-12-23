@@ -112,6 +112,22 @@ interview:
     default: https://xolotl.internal
     required: true
 
+  - id: kiroshi_controller_origin
+    type: text
+    prompt: Kiroshi Controller origin (empty to disable the Agent)
+    description: The shared Controller's HTTPS origin.
+    default: ""
+
+  - id: kiroshi_enrollment_path
+    type: text
+    prompt: Kiroshi enrollment secret path (empty to disable the Agent)
+    description: The path within the OpenBao kv mount whose code field holds this workspace's single-use enrollment code.
+    default: ""
+    when: "kiroshi_controller_origin | trim != ''"
+
+  - id: kiroshi_enabled
+    computed: "kiroshi_controller_origin | trim != '' and kiroshi_enrollment_path | default('') | trim != ''"
+
   - id: sdks
     type: multiselect
     prompt: SDKs

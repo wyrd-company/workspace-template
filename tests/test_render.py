@@ -123,6 +123,37 @@ class RenderedJsonTests(unittest.TestCase):
         self.assertIn("ghcr.io/wyrd-company/devcontainers/docker-outside-of-docker:latest", features)
         self.assertNotIn("ghcr.io/devcontainers/features/rust:1", features)
 
+    def test_kiroshi_agent_requires_controller_origin_and_enrollment_path(self):
+        feature_prefix = "ghcr.io/wyrd-company/kiroshi-features/kiroshi"
+        origin = "https://controller.example.lan:8443"
+        enrollment_path = "agents/sample"
+        for index, answers in (
+            ("kiroshi-default", {}),
+            ("kiroshi-origin-only", {"kiroshi_controller_origin": origin}),
+        ):
+            target = self.render(index, answers)
+            config = parse_jsonc(target / ".devcontainer/devcontainer.json")
+            self.assertFalse(any(ref.startswith(feature_prefix) for ref in config["features"]))
+            self.assertFalse(any(key.startswith("KIROSHI_") for key in config["containerEnv"]))
+
+        target = self.render("kiroshi-enabled", {
+            "kiroshi_controller_origin": origin,
+            "kiroshi_enrollment_path": enrollment_path,
+        })
+        config = parse_jsonc(target / ".devcontainer/devcontainer.json")
+        features = {ref: opts for ref, opts in config["features"].items() if ref.startswith(feature_prefix)}
+        self.assertEqual(list(features.values()), [{"role": "agent", "controllerOrigin": origin}])
+        self.assertRegex(next(iter(features)), r"@sha256:[0-9a-f]{64}$")
+        self.assertEqual(
+            {key: value for key, value in config["containerEnv"].items() if key.startswith("KIROSHI_")},
+            {
+                "KIROSHI_AGENT_ENROLL_CODE_VAULT_AUTH_MODE": "none",
+                "KIROSHI_AGENT_ENROLL_CODE_VAULT_KEY": "code",
+                "KIROSHI_AGENT_ENROLL_CODE_VAULT_MOUNT": "kv",
+                "KIROSHI_AGENT_ENROLL_CODE_VAULT_PATH": enrollment_path,
+            },
+        )
+
     def test_homebrew_feature_skips_core_checkout_and_runs_before_local(self):
         target = self.render("homebrew", {})
         features = parse_jsonc(target / ".devcontainer/devcontainer.json")["features"]

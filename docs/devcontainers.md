@@ -82,6 +82,14 @@ Devcontainers can, optionally, run [Docker](https://www.docker.com) server under
 
 [Homebrew](https://brew.sh) is [installed](https://github.com/wyrd-company/devcontainers/tree/main/src/features/homebrew) in `/home/linuxbrew/.linuxbrew`, owned by `vscode`. The feature does not clone the `homebrew/core` tap (over 1.5 GB): Homebrew installs formulae from its JSON API, so the tap is needed only to edit or develop formulae, and `brew tap --force homebrew/core` adds it in a container that does. Homebrew's downloads are shared between workspaces through the `caches/homebrew` mount; Homebrew itself stays in the image.
 
+## Kiroshi Agent
+
+To connect this workspace's T3 Code server to a shared Kiroshi Controller, set `kiroshi_controller_origin` to a bare HTTPS origin such as `https://controller.example.lan` and `kiroshi_enrollment_path` to this workspace's secret path inside the OpenBao `kv` mount. The Agent is disabled when either answer is empty.
+
+Before the first start, store a fresh single-use enrollment code in the secret's `code` field and grant the workspace's Wyrwood policy read access to that path. The Agent reads the code from OpenBao through the Wyrwood socket. The Toha answer holds the secret's path.
+
+The Kiroshi Feature starts the Agent through its Dev Container lifecycle hook. The Agent uses the local T3 Code server at `http://127.0.0.1:3773` and saves its identity in a per-devcontainer volume that survives rebuilds on the same Docker host. Run `/usr/local/share/kiroshi/status.sh` inside the container and [approve its enrollment on the Controller](https://github.com/wyrd-company/kiroshi/blob/0.2.0/docs/user/manage-agents.md).
+
 ## Rust
 
 The `rust` SDK installs a rustup toolchain with the [devcontainers rust feature](https://github.com/devcontainers/features/tree/main/src/rust). Its `CARGO_HOME` is `/usr/local/cargo`, and `bin/` there holds rustup, cargo, rustc, clippy and rustfmt. The `rust_targets` answer, asked only with the `rust` SDK, lists targets rustup adds beside the host target (comma separated, `wasm32-unknown-unknown` by default). Homebrew can install its own `rust` formula as a build dependency of a formula with no bottle, and the Homebrew feature puts its `bin/` first on `PATH`. The local feature therefore puts `/usr/local/cargo/bin` back in front, so `cargo` and `rustc` are rustup's. Install Rust CLIs with Homebrew, not `cargo install`: `CARGO_HOME/bin` is part of the image and is replaced at each rebuild.
@@ -157,7 +165,7 @@ A workspace name holds lowercase letters, digits, `_` and `-`, starts with a let
 
 ### No start check
 
-The template has no `postStartCommand` and checks nothing at container start. The container cannot be tested until the dotfiles are applied: tools such as `bao` come from workspace-dotfiles, during the startup playbook, so a check at start would race them and fail the Menagerie job that started the container.
+The template declares no provisioning check at container start. The container cannot be tested until the dotfiles are applied: tools such as `bao` come from workspace-dotfiles, during the startup playbook, so a check at start would race them and fail the Menagerie job that started the container.
 
 ## Host prerequisites
 
