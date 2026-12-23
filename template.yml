@@ -115,7 +115,7 @@ interview:
   - id: kiroshi_controller_origin
     type: text
     prompt: Kiroshi Controller origin (empty to disable the Agent)
-    description: The shared Controller's HTTPS origin.
+    description: The shared Controller's HTTPS origin on a supported host, such as https://controller.example.lan.
     default: ""
 
   - id: kiroshi_enrollment_path

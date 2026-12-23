@@ -156,3 +156,19 @@ for script in scripts.d/*; do
     echo "local feature: running $script"
     "$script"
 done
+{%- if kiroshi_enabled %}
+# Docker starts the workspace directly after a daemon restart. Run the Feature's
+# idempotent startup hook from s6 as well as through the Dev Container lifecycle.
+kiroshi_service_dir=/etc/s6-overlay/s6-rc.d/kiroshi-agent
+install -d -m 0755 "${kiroshi_service_dir}/dependencies.d"
+printf 'oneshot\n' >"${kiroshi_service_dir}/type"
+printf '/usr/local/bin/kiroshi-agent-start\n' >"${kiroshi_service_dir}/up"
+touch "${kiroshi_service_dir}/dependencies.d/t3code-server"
+touch /etc/s6-overlay/user-bundles.d/user/contents.d/kiroshi-agent
+
+cat >/usr/local/bin/kiroshi-agent-start <<'EOF'
+#!/command/with-contenv bash
+exec s6-setuidgid vscode env HOME=/home/vscode USER=vscode /usr/local/share/kiroshi/post-start.sh
+EOF
+chmod 0755 /usr/local/bin/kiroshi-agent-start
+{%- endif %}

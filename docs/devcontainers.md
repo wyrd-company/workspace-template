@@ -84,11 +84,11 @@ Devcontainers can, optionally, run [Docker](https://www.docker.com) server under
 
 ## Kiroshi Agent
 
-To connect this workspace's T3 Code server to a shared Kiroshi Controller, set `kiroshi_controller_origin` to a bare HTTPS origin such as `https://controller.example.lan` and `kiroshi_enrollment_path` to this workspace's secret path inside the OpenBao `kv` mount. The Agent is disabled when either answer is empty.
+To connect this workspace's T3 Code server to a shared Kiroshi Controller, set `kiroshi_controller_origin` to a bare HTTPS origin such as `https://controller.example.lan`. Use a private IP address, a single-label hostname, or a hostname ending in `.lan`, `.local`, `.home.arpa` or `.ts.net`. Set `kiroshi_enrollment_path` to this workspace's secret path inside the OpenBao `kv` mount. The Agent is disabled when either answer is empty.
 
-Before the first start, store a fresh single-use enrollment code in the secret's `code` field and grant the workspace's Wyrwood policy read access to that path. The Agent reads the code from OpenBao through the Wyrwood socket. The Toha answer holds the secret's path.
+Before the first start, store a [single-use enrollment code](https://github.com/wyrd-company/kiroshi/blob/0.2.0/docs/user/manage-agents.md) in the secret's `code` field and grant the workspace's Wyrwood policy read access to that path. The Agent reads the code through the Wyrwood socket. Set the code's `ttlSeconds` to cover the image build and first provisioning. Kiroshi's default is 600 seconds.
 
-The Kiroshi Feature starts the Agent through its Dev Container lifecycle hook. The Agent uses the local T3 Code server at `http://127.0.0.1:3773` and saves its identity in a per-devcontainer volume that survives rebuilds on the same Docker host. Run `/usr/local/share/kiroshi/status.sh` inside the container and [approve its enrollment on the Controller](https://github.com/wyrd-company/kiroshi/blob/0.2.0/docs/user/manage-agents.md).
+Both s6 and the Dev Container lifecycle hook start the same Kiroshi supervisor. The Agent uses the local T3 Code server at `http://127.0.0.1:3773` and saves its identity in a per-devcontainer volume that survives rebuilds on the same Docker host. Check the Controller for a pending Agent and approve it there. If it does not appear, check `/var/lib/kiroshi/supervisor.log`. For an expired code, store a fresh code and restart the workspace.
 
 ## Rust
 
@@ -165,7 +165,7 @@ A workspace name holds lowercase letters, digits, `_` and `-`, starts with a let
 
 ### No start check
 
-The template declares no provisioning check at container start. The container cannot be tested until the dotfiles are applied: tools such as `bao` come from workspace-dotfiles, during the startup playbook, so a check at start would race them and fail the Menagerie job that started the container.
+An opted-in Kiroshi Agent needs a readable enrollment code at first start. If the start reports a missing or denied code, restore access or store a fresh code, then stop and start the workspace. Other workspace provisioning checks run after the startup playbook has applied the dotfiles and installed their tools.
 
 ## Host prerequisites
 

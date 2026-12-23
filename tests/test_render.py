@@ -130,11 +130,14 @@ class RenderedJsonTests(unittest.TestCase):
         for index, answers in (
             ("kiroshi-default", {}),
             ("kiroshi-origin-only", {"kiroshi_controller_origin": origin}),
+            ("kiroshi-path-only", {"kiroshi_enrollment_path": enrollment_path}),
         ):
-            target = self.render(index, answers)
-            config = parse_jsonc(target / ".devcontainer/devcontainer.json")
-            self.assertFalse(any(ref.startswith(feature_prefix) for ref in config["features"]))
-            self.assertFalse(any(key.startswith("KIROSHI_") for key in config["containerEnv"]))
+            with self.subTest(case=index):
+                target = self.render(index, answers)
+                config = parse_jsonc(target / ".devcontainer/devcontainer.json")
+                self.assertFalse(any(ref.startswith(feature_prefix) for ref in config["features"]))
+                self.assertFalse(any(key.startswith("KIROSHI_") for key in config["containerEnv"]))
+                self.assertNotIn("kiroshi-agent-start", (target / ".devcontainer/local/install.sh").read_text())
 
         target = self.render("kiroshi-enabled", {
             "kiroshi_controller_origin": origin,
@@ -153,6 +156,7 @@ class RenderedJsonTests(unittest.TestCase):
                 "KIROSHI_AGENT_ENROLL_CODE_VAULT_PATH": enrollment_path,
             },
         )
+        self.assertIn("kiroshi-agent-start", (target / ".devcontainer/local/install.sh").read_text())
 
     def test_homebrew_feature_skips_core_checkout_and_runs_before_local(self):
         target = self.render("homebrew", {})
