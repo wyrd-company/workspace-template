@@ -86,7 +86,7 @@ Devcontainers can, optionally, run [Docker](https://www.docker.com) server under
 
 To connect this workspace's T3 Code server to a shared Kiroshi Controller, set `kiroshi_controller_origin` to a bare HTTPS origin such as `https://controller.example.lan`. Use a private IP address, a single-label hostname, or a hostname ending in `.lan`, `.local`, `.home.arpa` or `.ts.net`. Set `kiroshi_enrollment_path` to this workspace's secret path inside the OpenBao `kv` mount. The Agent is disabled when either answer is empty.
 
-Before the first start, store a [single-use enrollment code](https://github.com/wyrd-company/kiroshi/blob/0.2.2/docs/user/manage-agents.md) in the secret's `code` field and grant the workspace's Wyrwood policy read access to that path. The Agent reads the code through the Wyrwood socket. Set the code's `ttlSeconds` to cover the image build and first provisioning. Kiroshi's default is 600 seconds.
+Before the first start, store a [single-use enrollment code](https://github.com/wyrd-company/kiroshi/blob/0.2.2/docs/user/manage-agents.md) in the secret's `code` field and grant the workspace's Wyrwood policy read access to that path. The Agent reads the code through the Wyrwood socket. In the Controller's enrollment form, set **Expires in (seconds)** to cover the image build and first provisioning. The API field is `ttlSeconds`, and the default is 600 seconds.
 
 The Feature runs Kiroshi as an s6 service. The Agent uses the local T3 Code server at `http://127.0.0.1:3773` and saves its identity in a per-devcontainer volume that survives rebuilds on the same Docker host. Use `kiroshi-update --status` inside the workspace to see the running version, then check the Controller for a pending Agent and approve it there. See the [Kiroshi Dev Container guide](https://github.com/wyrd-company/kiroshi/blob/0.2.2/docs/user/devcontainer.md).
 
@@ -169,9 +169,9 @@ A workspace name holds lowercase letters, digits, `_` and `-`, starts with a let
 
 ### Container startup
 
-For workspaces without Kiroshi, the template has no `postStartCommand` and checks nothing at container start. The container cannot be tested until the dotfiles are applied. Tools such as `bao` come from workspace-dotfiles during the startup playbook, so a check at start would race them and fail the Menagerie job that started the container.
+The template declares no Dev Container startup hook. Tools such as `bao` come from workspace-dotfiles during the startup playbook, so workspace provisioning checks must wait for that playbook to finish.
 
-The Kiroshi Feature reports invalid options in the image build output. Check the container logs for enrollment errors such as a missing or expired code. Restore access or store a fresh code at the configured path, then restart the workspace. Changing the Controller origin or enrollment path requires a rebuild.
+The Kiroshi Feature reports invalid options in the image build output. Check the container logs for enrollment errors such as a missing or expired code. Restore access or store a fresh code at the configured path, then restart the workspace. Changing the Controller origin or enrollment path requires a rebuild. Moving an enrolled Agent to a different Controller identity also requires fresh Agent state and a new enrollment code.
 
 ## Host prerequisites
 
