@@ -108,7 +108,7 @@ interview:
   - id: xolotl_url
     type: text
     prompt: Xolotl gateway URL
-    description: Claude Code, Codex and Grok use this gateway for model requests. Antigravity sessions in T3 Code use Xolotl's separate HTTPS forward-proxy listener instead.
+    description: Claude Code and Codex use this gateway for model requests. Antigravity sessions in T3 Code use Xolotl's separate HTTPS forward-proxy listener instead.
     default: https://xolotl.internal
     required: true
 

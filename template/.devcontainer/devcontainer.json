@@ -40,7 +40,6 @@
         {%- if 'go' in sdks %}
         "ghcr.io/wyrd-company/devcontainers/go:latest": {},
         {%- endif %}
-        "ghcr.io/wyrd-company/devcontainers/grok-cli:1": {}, // Grok through Xolotl
         "ghcr.io/wyrd-company/devcontainers/homebrew:1": {}, // no homebrew/core checkout: formulae come from the API
         {%- if kiroshi_enabled %}
         // Kiroshi Feature 0.2.2

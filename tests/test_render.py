@@ -123,6 +123,10 @@ class RenderedJsonTests(unittest.TestCase):
         self.assertIn("ghcr.io/wyrd-company/devcontainers/docker-outside-of-docker:latest", features)
         self.assertNotIn("ghcr.io/devcontainers/features/rust:1", features)
 
+    def test_grok_cli_feature_is_omitted(self):
+        features = parse_jsonc(self.render("no-grok", {}) / ".devcontainer/devcontainer.json")["features"]
+        self.assertFalse(any("grok" in ref.lower() for ref in features))
+
     def test_kiroshi_agent_requires_controller_origin_and_enrollment_path(self):
         feature_prefix = "ghcr.io/wyrd-company/kiroshi-features/kiroshi"
         origin = "https://controller.example.lan:8443"
