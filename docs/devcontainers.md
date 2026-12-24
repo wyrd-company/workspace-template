@@ -86,7 +86,7 @@ Devcontainers can, optionally, run [Docker](https://www.docker.com) server under
 
 To connect this workspace's T3 Code server to a shared Kiroshi Controller, set `kiroshi_controller_origin` to a bare HTTPS origin such as `https://controller.example.lan`. Use a private IP address, a single-label hostname, or a hostname ending in `.lan`, `.local`, `.home.arpa` or `.ts.net`. Leave it empty to disable the Agent.
 
-The Feature installs the latest Kiroshi release and runs the Agent as an s6 service. On first start, the Agent creates its key pair, requests enrollment from the Controller, and waits for a service owner to [approve its fingerprint on the Controller](https://github.com/wyrd-company/kiroshi/blob/main/docs/user/manage-agents.md). It uses the local T3 Code server at `http://127.0.0.1:3773` and saves its identity in the per-devcontainer volume `kiroshi-state-${devcontainerId}` so it survives rebuilds on the same Docker host. Use `kiroshi-update --status` inside the workspace to see the running version, or `kiroshi fingerprint` to print the Agent's fingerprint again. See the [Kiroshi Dev Container guide](https://github.com/wyrd-company/kiroshi/blob/main/docs/user/devcontainer.md).
+The Feature installs the latest Kiroshi release and runs the Agent as an s6 service. On first start, the Agent creates its key pair, requests enrollment from the Controller (a `0.3.0` Agent requires a Controller running `0.2.1` or newer to enroll), and waits for a service owner to [approve its fingerprint on the Controller](https://github.com/wyrd-company/kiroshi/blob/main/docs/user/manage-agents.md). It uses the local T3 Code server at `http://127.0.0.1:3773` and saves its identity in the per-devcontainer volume `kiroshi-state-${devcontainerId}` so it survives rebuilds on the same Docker host. Use `kiroshi-update --status` inside the workspace to see the running version, or `kiroshi fingerprint` to print the Agent's fingerprint again. See the [Kiroshi Dev Container guide](https://github.com/wyrd-company/kiroshi/blob/main/docs/user/devcontainer.md).
 
 ## Rust
 
@@ -169,7 +169,7 @@ A workspace name holds lowercase letters, digits, `_` and `-`, starts with a let
 
 The template declares no Dev Container startup hook. Tools such as `bao` come from workspace-dotfiles during the startup playbook, so workspace provisioning checks must wait for that playbook to finish.
 
-The Kiroshi Feature reports invalid options in the image build output. Check the container logs for the Agent's enrollment request, fingerprint, or connection errors. Changing the Controller origin requires a rebuild. Moving an enrolled Agent to a different Controller identity also requires removing its state volume (`kiroshi-state-${devcontainerId}`) so the Agent creates fresh state and requests enrollment again.
+The Kiroshi Feature reports invalid options in the image build output. Check the container logs for the Agent's enrollment request, fingerprint, or connection errors. Changing the Controller origin requires a rebuild. A rejected or revoked Agent stays refused across restarts and rebuilds because its key remains on its state volume; moving an enrolled Agent to a different Controller identity has the same requirement. To recover or move the Agent, note its volume name from `echo "$DEVCONTAINER_ID"` inside the workspace (`kiroshi-state-<id>`), remove the workspace container on the host, remove that volume, and recreate the workspace so the Agent creates fresh state and requests approval again with a new fingerprint.
 
 ## Host prerequisites
 
