@@ -127,14 +127,13 @@ class RenderedJsonTests(unittest.TestCase):
         features = parse_jsonc(self.render("no-grok", {}) / ".devcontainer/devcontainer.json")["features"]
         self.assertFalse(any("grok" in ref.lower() for ref in features))
 
-    def test_kiroshi_agent_requires_controller_origin_and_enrollment_path(self):
+    def test_kiroshi_agent_follows_controller_origin_and_uses_latest_feature(self):
+        feature_ref = "ghcr.io/wyrd-company/kiroshi-features/kiroshi:latest"
         feature_prefix = "ghcr.io/wyrd-company/kiroshi-features/kiroshi"
         origin = "https://controller.example.lan:8443"
-        enrollment_path = "agents/sample"
         for index, answers in (
             ("kiroshi-default", {}),
-            ("kiroshi-origin-only", {"kiroshi_controller_origin": origin}),
-            ("kiroshi-path-only", {"kiroshi_enrollment_path": enrollment_path}),
+            ("kiroshi-blank", {"kiroshi_controller_origin": "   "}),
         ):
             with self.subTest(case=index):
                 target = self.render(index, answers)
@@ -143,27 +142,20 @@ class RenderedJsonTests(unittest.TestCase):
                 self.assertFalse(any(key.startswith("KIROSHI_") for key in config["containerEnv"]))
 
         target = self.render("kiroshi-enabled", {
-            "kiroshi_controller_origin": origin,
-            "kiroshi_enrollment_path": enrollment_path,
+            "kiroshi_controller_origin": f"  {origin}  ",
         })
         config = parse_jsonc(target / ".devcontainer/devcontainer.json")
         features = {ref: opts for ref, opts in config["features"].items() if ref.startswith(feature_prefix)}
-        self.assertEqual(len(features), 1)
-        options = next(iter(features.values()))
-        self.assertEqual(options["role"], "agent")
-        self.assertEqual(options["controllerOrigin"], origin)
-        self.assertRegex(options["version"], r"^\d+\.\d+\.\d+$")
-        self.assertRegex(options["packageIntegrity"], r"^sha512-[A-Za-z0-9+/]{86}==$")
-        self.assertRegex(next(iter(features)), r"@sha256:[0-9a-f]{64}$")
         self.assertEqual(
-            {key: value for key, value in config["containerEnv"].items() if key.startswith("KIROSHI_")},
+            features,
             {
-                "KIROSHI_AGENT_ENROLL_CODE_VAULT_AUTH_MODE": "none",
-                "KIROSHI_AGENT_ENROLL_CODE_VAULT_KEY": "code",
-                "KIROSHI_AGENT_ENROLL_CODE_VAULT_MOUNT": "kv",
-                "KIROSHI_AGENT_ENROLL_CODE_VAULT_PATH": enrollment_path,
+                feature_ref: {
+                    "role": "agent",
+                    "controllerOrigin": origin,
+                }
             },
         )
+        self.assertFalse(any(key.startswith("KIROSHI_") for key in config["containerEnv"]))
 
     def test_homebrew_feature_skips_core_checkout_and_runs_before_local(self):
         target = self.render("homebrew", {})

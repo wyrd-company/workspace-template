@@ -42,11 +42,8 @@
         {%- endif %}
         "ghcr.io/wyrd-company/devcontainers/homebrew:1": {}, // no homebrew/core checkout: formulae come from the API
         {%- if kiroshi_enabled %}
-        // Kiroshi Feature 0.2.2
-        "ghcr.io/wyrd-company/kiroshi-features/kiroshi@sha256:640a3f9e35961182ff388db160afe17257410a6a7cffdf2a100da0fdd645f3f2": {
+        "ghcr.io/wyrd-company/kiroshi-features/kiroshi:latest": {
             "role": "agent",
-            "version": "0.2.2",
-            "packageIntegrity": "sha512-3LmGRQ+WeLj0MMzvap6TSPRHry6lNTN5gP4aCZls16am9Br+9dC0j1APyTMmIREZARNqoNEudJquK9QI3lTp+A==",
             "controllerOrigin": {{ kiroshi_controller_origin | trim | tojson }}
         },
         {%- endif %}
@@ -316,12 +313,6 @@
         "DEVCONTAINER_ID": "${devcontainerId}",
         "HOST_HOSTNAME": "${localEnv:HOST_HOSTNAME}",
         "KYNES_SERVICE_URL": "https://kynes.internal",
-        {%- if kiroshi_enabled %}
-        "KIROSHI_AGENT_ENROLL_CODE_VAULT_AUTH_MODE": "none",
-        "KIROSHI_AGENT_ENROLL_CODE_VAULT_KEY": "code",
-        "KIROSHI_AGENT_ENROLL_CODE_VAULT_MOUNT": "kv",
-        "KIROSHI_AGENT_ENROLL_CODE_VAULT_PATH": {{ kiroshi_enrollment_path | trim | tojson }},
-        {%- endif %}
         "NODE_EXTRA_CA_CERTS": "/usr/local/share/ca-certificates/homelab-root.crt",
         "NPM_CONFIG_PREFIX": "/home/vscode/.npm-global",
         "ORG": "{{ org }}",

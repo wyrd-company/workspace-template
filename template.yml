@@ -118,15 +118,8 @@ interview:
     description: The shared Controller's HTTPS origin on a supported host, such as https://controller.example.lan.
     default: ""
 
-  - id: kiroshi_enrollment_path
-    type: text
-    prompt: Kiroshi enrollment secret path (empty to disable the Agent)
-    description: The path within the OpenBao kv mount whose code field holds this workspace's single-use enrollment code.
-    default: ""
-    when: "kiroshi_controller_origin | trim != ''"
-
   - id: kiroshi_enabled
-    computed: "kiroshi_controller_origin | trim != '' and kiroshi_enrollment_path | default('') | trim != ''"
+    computed: "kiroshi_controller_origin | trim != ''"
 
   - id: sdks
     type: multiselect
