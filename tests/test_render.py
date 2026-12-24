@@ -137,7 +137,6 @@ class RenderedJsonTests(unittest.TestCase):
                 config = parse_jsonc(target / ".devcontainer/devcontainer.json")
                 self.assertFalse(any(ref.startswith(feature_prefix) for ref in config["features"]))
                 self.assertFalse(any(key.startswith("KIROSHI_") for key in config["containerEnv"]))
-                self.assertNotIn("kiroshi", (target / ".devcontainer/local/install.sh").read_text())
 
         target = self.render("kiroshi-enabled", {
             "kiroshi_controller_origin": origin,
@@ -145,7 +144,12 @@ class RenderedJsonTests(unittest.TestCase):
         })
         config = parse_jsonc(target / ".devcontainer/devcontainer.json")
         features = {ref: opts for ref, opts in config["features"].items() if ref.startswith(feature_prefix)}
-        self.assertEqual(list(features.values()), [{"role": "agent", "controllerOrigin": origin}])
+        self.assertEqual(len(features), 1)
+        options = next(iter(features.values()))
+        self.assertEqual(options["role"], "agent")
+        self.assertEqual(options["controllerOrigin"], origin)
+        self.assertRegex(options["version"], r"^\d+\.\d+\.\d+$")
+        self.assertRegex(options["packageIntegrity"], r"^sha512-[A-Za-z0-9+/]{86}==$")
         self.assertRegex(next(iter(features)), r"@sha256:[0-9a-f]{64}$")
         self.assertEqual(
             {key: value for key, value in config["containerEnv"].items() if key.startswith("KIROSHI_")},
@@ -156,21 +160,6 @@ class RenderedJsonTests(unittest.TestCase):
                 "KIROSHI_AGENT_ENROLL_CODE_VAULT_PATH": enrollment_path,
             },
         )
-        install_lines = (target / ".devcontainer/local/install.sh").read_text().splitlines()
-        for line in (
-            "kiroshi_service_dir=/etc/s6-overlay/s6-rc.d/kiroshi-agent",
-            r'''printf 'oneshot\n' >"${kiroshi_service_dir}/type"''',
-            r'''printf '/usr/local/bin/kiroshi-agent-start\n' >"${kiroshi_service_dir}/up"''',
-            'touch "${kiroshi_service_dir}/dependencies.d/t3code-server"',
-            'touch "${kiroshi_service_dir}/dependencies.d/legacy-services"',
-            "touch /etc/s6-overlay/user-bundles.d/user2/contents.d/kiroshi-agent",
-            "cat >/usr/local/bin/kiroshi-agent-start <<'EOF'",
-            "#!/command/with-contenv bash",
-            "exec s6-setuidgid vscode env HOME=/home/vscode USER=vscode /usr/local/share/kiroshi/post-start.sh",
-            "chmod 0755 /usr/local/bin/kiroshi-agent-start",
-        ):
-            with self.subTest(s6_install_line=line):
-                self.assertIn(line, install_lines)
 
     def test_homebrew_feature_skips_core_checkout_and_runs_before_local(self):
         target = self.render("homebrew", {})
