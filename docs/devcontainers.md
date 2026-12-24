@@ -10,7 +10,7 @@ All devcontainers in the workspace use Wyrd Company's [Ubuntu base image](https:
 /etc/devcontainer/                 # r/o mount of the workspace .devcontainer folder
 │   └── local/scripts.d/           # the one writable part: scripts the local feature runs at image build
 /etc/workspace/config.yml          # r/o mount of the workspace config.yml (the template answers)
-/etc/claude-code/ /etc/codex/ /etc/grok/   # harness system settings, rendered by workspace-ansible
+/etc/claude-code/ /etc/codex/      # harness system settings, rendered by workspace-ansible
 /etc/dagu/ /etc/trowel/ /etc/opentelemetry-collector/   # service configs, rendered by workspace-ansible
 /home/vscode/                      # `vscode` profile: .claude, .codex, .gemini, .pi, .t3/{userdata,scratch,worktrees} are workspace mounts (state/)
 │   ├── .agents/skills/            # built real-directory skills view read by Pi and Codex
@@ -142,7 +142,7 @@ See the [Vector feature upgrade guide](https://github.com/wyrd-company/devcontai
 
 ## Xolotl
 
-Claude Code (Anthropic models), Codex CLI and Grok CLI (grok-4.7) talk to the [Xolotl](https://wyrd.foo/docs/xolotl/) gateway (`xolotl_url`). None holds an API key. The settings rendered by workspace-ansible read the key through `vault.sock`. Menagerie sets `MENAGERIE_XOLOTL_KEY` to its `<key policy>/<key name>` address in the container. The workspace configuration passes that address to workspace-ansible.
+Claude Code (Anthropic models) and Codex CLI talk to the [Xolotl](https://wyrd.foo/docs/xolotl/) gateway (`xolotl_url`). Neither holds an API key. The settings rendered by workspace-ansible read the key through `vault.sock`. Menagerie sets `MENAGERIE_XOLOTL_KEY` to its `<key policy>/<key name>` address in the container. The workspace configuration passes that address to workspace-ansible.
 
 Antigravity reaches Xolotl another way. T3 Code's managed policy sets `HTTPS_PROXY` and `NO_PROXY` on the Antigravity provider instances it runs, pointing at a loopback bridge to [Xolotl's HTTPS forward-proxy listener](https://github.com/wyrd-company/workspace-ansible/blob/7a465de3e07372ab9524f8a77b7dfcdd4ffffbcd/README.md#L16), which is separate from `xolotl_url`. Those sessions' HTTPS requests outside `NO_PROXY`, model requests included, go through Xolotl. `agy` run from a terminal does not get the policy. The bridge is on when the workspace has a Xolotl key and upstream, and `xolotl_forward_proxy_enabled: false` turns it off.
 
