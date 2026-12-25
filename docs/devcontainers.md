@@ -25,7 +25,7 @@ All devcontainers in the workspace use Wyrd Company's [Ubuntu base image](https:
 /tasks/                            # workspace tasks: orphan branch workspace/{workspace} of tasks
 /workflows/main/                   # shared sub-dags and bin/ scripts: main of workflows (read only; change from the workspace that owns workflows)
 /workflows/local/                  # workspace workflows: orphan branch workspace/{workspace} of workflows
-/workflows/worktrees/              # worktrees for changes to this workspace's workspace/{workspace} branch
+/workflows/worktrees/              # local/ for changes to this workspace's workspace/{workspace} branch
 /workspace/                        # workspaceFolder: AGENTS.md, {workspace}.code-workspace
 /run/wyrwood/                      # vault.sock and ssh-agent.sock from the host's Wyrwood agent
 $WORKSPACE_HOME/docker/            # docker-outside-of-docker only: compose projects, at their host path
