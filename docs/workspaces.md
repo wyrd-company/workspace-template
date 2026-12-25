@@ -26,8 +26,8 @@ Operators primarily work through agents via T3 Code. If they connect through SSH
 ├── tasks/                         # /tasks: worktree of branch workspace/{workspace} of tasks
 ├── workflows/                     # /workflows
 │   ├── local/                     # worktree of branch workspace/{workspace}
-│   ├── main/                      # worktree of main
-│   └── worktrees/                 # branches for changes: main/ for PRs to main, local/ for workspace/{workspace}
+│   ├── main/                      # worktree of main (read only; change from the workspace that owns workflows)
+│   └── worktrees/                 # local/ for changes to this workspace's workspace/{workspace} branch
 └── workspace/                     # /workspace (workspaceFolder)
     ├── AGENTS.md                  # workspace instructions
     └── {workspace}.code-workspace
@@ -153,7 +153,7 @@ Shared sub-dag workflows, scripts, and tests are in the `main` branch/folder:
 └── tests
 ```
 
-`main` is read only in the container; changes go through PRs from branches in `worktrees`.
+`main` is read only in the container; open a thread in the workspace that owns `workflows` to change shared workflows, and use `worktrees/local/` only for this workspace's `workspace/{workspace}` branch.
 
 ## `workspace`
 
