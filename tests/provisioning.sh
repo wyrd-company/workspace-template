@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the provisioning block. Needs toha, dcb, a Docker daemon for dcb, jq, and python3 with
+# Checks the provisioning block. Needs toha, dcbuild, a Docker daemon for dcbuild, jq, and python3 with
 # jsonschema on PATH. Set MENAGERIE_SCHEMA to
 # Menagerie's docs/specifications/assets/provisioning-declaration/menagerie-customization.schema.json.
 set -uo pipefail
@@ -44,8 +44,8 @@ test_render_matches_schema() {
     fi
     output="$(render sample '{"remote":""}')"
     [ "$(jq -r .status <<<"${output}")" = applied ] || { miss "render sample" "${output}"; return; }
-    if ! block="$(dcb read-configuration --workspace-folder "${scratch}/targets/sample" | jq -cS "${jq_block}")"; then
-        miss "dcb reads the rendered definition" "dcb failed"
+    if ! block="$(dcbuild read-configuration --workspace-folder "${scratch}/targets/sample" | jq -cS "${jq_block}")"; then
+        miss "dcbuild reads the rendered definition" "dcbuild failed"
         return
     fi
     if [ "${block}" = '{"wyrwood":{"accessGroup":1000}}' ]; then
@@ -64,14 +64,14 @@ test_render_matches_schema() {
     else
         miss "render_config_keeps_xolotl_key" "$(cat "${scratch}/targets/sample/config.yml")"
     fi
-    if dcb read-configuration --workspace-folder "${scratch}/targets/sample" | jq -r '.configuration.runArgs | join(" ")' \
+    if dcbuild read-configuration --workspace-folder "${scratch}/targets/sample" | jq -r '.configuration.runArgs | join(" ")' \
         | grep -q -- '--name devcontainer-sample'; then
         pass "render_container_name_in_run_args"
     else
         miss "render_container_name_in_run_args" "no --name devcontainer-sample"
     fi
     # Nothing may check the container at start: its tools come with the dotfiles, after the start.
-    if [ "$(dcb read-configuration --workspace-folder "${scratch}/targets/sample" | jq -r .configuration.postStartCommand)" = null ] \
+    if [ "$(dcbuild read-configuration --workspace-folder "${scratch}/targets/sample" | jq -r .configuration.postStartCommand)" = null ] \
         && [ ! -e "${scratch}/targets/sample/.devcontainer/check-provisioning.sh" ]; then
         pass "render_has_no_start_check"
     else
