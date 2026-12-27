@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Checks the provisioning block. Needs toha, dcbuild, a Docker daemon for dcbuild, jq, and python3 with
-# jsonschema on PATH. Set MENAGERIE_SCHEMA to
-# Menagerie's docs/specifications/assets/provisioning-declaration/menagerie-customization.schema.json.
+# Checks the provisioning block. Needs toha, dcbuild, jq, and python3 with jsonschema on PATH. Set
+# MENAGERIE_SCHEMA to Menagerie's docs/user/reference/provisioning-declaration.schema.json.
 set -uo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

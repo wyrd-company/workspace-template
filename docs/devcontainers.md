@@ -119,7 +119,7 @@ Docker refuses to create the container while that directory is missing, and the 
 6. `docker start devcontainer-<workspace>`.
 7. `dcbuild run-user-commands` runs the lifecycle commands.
 
-Steps 3 and 6 are a workaround. `dcbuild up` always starts the container, and the image's s6 startup services, such as the Ansible feature's playbook run, start with it whatever `--skip-post-create` says. So the first start runs them before the container is bound and they find no sockets; the start in step 6 runs them again with the sockets. Once dcbuild can create a container without starting it ([devcontainer-builder#80](https://github.com/wyrd-company/devcontainer-builder/issues/80)), steps 2, 3 and 6 become one create.
+Steps 3 and 6 are a workaround. `dcbuild up --skip-post-create` still starts the container, and the image's s6 startup services, such as the Ansible feature's playbook run, start with it. So the first start runs them before the container is bound and they find no sockets; the start in step 6 runs them again with the sockets. `dcbuild up --no-start` creates a container without starting it, so it could replace steps 2 and 3. Nobody has tried that order with Wyrwood yet.
 
 Later rebuilds keep the name, so the binding and directory carry over.
 
