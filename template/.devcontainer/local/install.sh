@@ -114,6 +114,7 @@ home_mount_targets=(
     .local/share/pnpm/store
     .local/share/uv/tools
     .local/state/git-operators
+    .local/state/user-services
     .npm
     .npm-global
     .pi

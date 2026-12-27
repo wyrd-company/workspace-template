@@ -225,6 +225,12 @@
             "target": "/etc/trowel/conf.d",
             "type": "bind"
         },
+        // User services ======================================================
+        {   // workspace-service definitions, stopped state, and logs
+            "source": "${localWorkspaceFolder}/state/user-services",
+            "target": "/home/vscode/.local/state/user-services",
+            "type": "bind"
+        },
         // Workspace Config ===================================================
         {
             "source": "${localWorkspaceFolder}/config.yml",

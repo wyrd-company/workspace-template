@@ -298,6 +298,24 @@ class RenderedJsonTests(unittest.TestCase):
         self.assertIn({"source": "/workspaces/.shared/caches/t3-tools", "target": "/home/vscode/.t3/tools",
                        "type": "bind"}, mounts)
 
+    def test_user_services_mount_has_a_source_and_ignores_runtime_files(self):
+        target = self.render("user-services", {})
+        mounts = parse_jsonc(target / ".devcontainer/devcontainer.json")["mounts"]
+        self.assertIn({
+            "source": "${localWorkspaceFolder}/state/user-services",
+            "target": "/home/vscode/.local/state/user-services",
+            "type": "bind",
+        }, mounts)
+        state = target / "state/user-services"
+        self.assertTrue((state / ".gitignore").is_file())
+        (state / "example").mkdir()
+        (state / "example/run").write_text("#!/bin/sh\n")
+        status = subprocess.run(
+            ["git", "-C", str(target), "status", "--porcelain", "-uall", "--", "state/user-services"],
+            text=True, capture_output=True, check=True,
+        )
+        self.assertEqual(status.stdout.splitlines(), ["?? state/user-services/.gitignore"])
+
     def test_t3_state_mounts_userdata_scratch_and_worktrees_and_ignores_runtime_files(self):
         target = self.render("t3-state", {})
         mounts = parse_jsonc(target / ".devcontainer/devcontainer.json")["mounts"]
