@@ -72,6 +72,7 @@ This stores agent-specific state. Git ignores all of it except each folder's `.g
 - `codex` is where the local codex profile is stored
 - `deck` is where deck stores its state
 - `git-operators` is the registry of which operator each T3 thread commits as (`git operator set`), so a rebuild does not unregister every thread
+- `kiroshi` holds the Kiroshi Agent's key and enrollment; see [Agent state](devcontainers.md#agent-state)
 - `pi` is where the local pi profile is stored
 - `t3` holds the T3Code server persistent directories (`userdata`, `scratch`, and `worktrees`)
 - `workflows` is where Dagu stores its state

@@ -131,15 +131,17 @@ class RenderedJsonTests(unittest.TestCase):
         feature_ref = "ghcr.io/wyrd-company/kiroshi-features/kiroshi:latest"
         feature_prefix = "ghcr.io/wyrd-company/kiroshi-features/kiroshi"
         origin = "https://controller.example.lan:8443"
-        for index, answers in (
-            ("kiroshi-default", {}),
-            ("kiroshi-blank", {"kiroshi_controller_origin": "   "}),
-        ):
-            with self.subTest(case=index):
-                target = self.render(index, answers)
-                config = parse_jsonc(target / ".devcontainer/devcontainer.json")
-                self.assertFalse(any(ref.startswith(feature_prefix) for ref in config["features"]))
-                self.assertFalse(any(key.startswith("KIROSHI_") for key in config["containerEnv"]))
+        with self.subTest(case="kiroshi-default"):
+            config = parse_jsonc(self.render("kiroshi-default", {}) / ".devcontainer/devcontainer.json")
+            self.assertEqual(config["features"][feature_ref],
+                             {"role": "agent", "controllerOrigin": "https://kiroshi.lan"})
+
+        with self.subTest(case="kiroshi-blank"):
+            target = self.render("kiroshi-blank", {"kiroshi_controller_origin": "   "})
+            config = parse_jsonc(target / ".devcontainer/devcontainer.json")
+            self.assertFalse(any(ref.startswith(feature_prefix) for ref in config["features"]))
+            self.assertFalse(any(key.startswith("KIROSHI_") for key in config["containerEnv"]))
+            self.assertFalse([mount for mount in config["mounts"] if mount["target"] == "/var/lib/kiroshi"])
 
         target = self.render("kiroshi-enabled", {
             "kiroshi_controller_origin": f"  {origin}  ",
@@ -156,6 +158,22 @@ class RenderedJsonTests(unittest.TestCase):
             },
         )
         self.assertFalse(any(key.startswith("KIROSHI_") for key in config["containerEnv"]))
+        # At the Feature's own target, so that it replaces the Feature's Docker volume.
+        self.assertIn({"source": "${localWorkspaceFolder}/state/kiroshi", "target": "/var/lib/kiroshi",
+                       "type": "bind"}, config["mounts"])
+
+    def test_kiroshi_state_folder_exists_and_its_key_stays_out_of_git(self):
+        target = self.render("kiroshi-state", {"kiroshi_controller_origin": "https://controller.example.lan"})
+        state = target / "state/kiroshi"
+        self.assertTrue((state / ".gitignore").is_file())
+        (state / "agent-key.pem").write_text("key\n")
+        (state / "credentials").mkdir()
+        (state / "credentials/pairing.json").write_text("{}\n")
+        status = subprocess.run(
+            ["git", "-C", str(target), "status", "--porcelain", "-uall", "--", "state/kiroshi"],
+            text=True, capture_output=True, check=True,
+        )
+        self.assertEqual(status.stdout.splitlines(), ["?? state/kiroshi/.gitignore"])
 
     def test_homebrew_feature_skips_core_checkout_and_runs_before_local(self):
         target = self.render("homebrew", {})
