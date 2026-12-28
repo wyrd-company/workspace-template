@@ -23,7 +23,7 @@ Notable paths inside the container: See the `standards` skill's workspace standa
 /tasks/                            # Workspac-level kanban-md tasks
 /workspace/                        # This workspace: product/domain theme projects; you are here
 /workflows/local/                  # Dagu workflows for this workspace (branch workspace/{{ workspace }} of workflows)
-/workflows/main/                   # Shared Dagu sub-dags and scripts (main of workflows): read only; change via PR from /workflows/worktrees/
+/workflows/main/                   # Shared Dagu sub-dags and scripts (main of workflows): read only; open a thread in the workspace that owns workflows
 ```
 
 ## Installed:

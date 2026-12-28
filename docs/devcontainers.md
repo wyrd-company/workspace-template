@@ -15,7 +15,7 @@ All devcontainers in the workspace use Wyrd Company's [Ubuntu base image](https:
 /home/vscode/                      # `vscode` profile: .claude, .codex, .gemini, .pi, .t3/{userdata,scratch,worktrees} are workspace mounts (state/)
 │   ├── .agents/skills/            # built real-directory skills view read by Pi and Codex
 │   ├── .claude/skills/            # per-skill links into ~/.agents/skills for Claude Code
-│   ├── .local/share/skills/base/  # clean main clone of wyrd-company/skills; skill PRs use worktrees of it
+│   ├── .local/share/skills/base/  # sync-managed clean main clone of wyrd-company/skills (do not edit here)
 │   ├── .local/share/charm/        # Skate store (resource ledgers), a workspace mount (state/charm)
 │   ├── .local/share/dagu/         # Dagu state, a workspace mount (state/workflows)
 │   ├── .local/state/git-operators/ # each T3 thread's Git operator, a workspace mount (state/git-operators)
@@ -23,9 +23,9 @@ All devcontainers in the workspace use Wyrd Company's [Ubuntu base image](https:
 /repos/                            # bare clones: memory.git, tasks.git, workflows.git
 /skills/                           # r/w mount of the workspace skills/ folder: workspace-wide skill overlays
 /tasks/                            # workspace tasks: orphan branch workspace/{workspace} of tasks
-/workflows/main/                   # shared sub-dags and bin/ scripts: main of workflows (read only, PRs from worktrees/)
+/workflows/main/                   # shared sub-dags and bin/ scripts: main of workflows (read only; change from the workspace that owns workflows)
 /workflows/local/                  # workspace workflows: orphan branch workspace/{workspace} of workflows
-/workflows/worktrees/              # branches for changes: main/ for PRs to main, local/ for workspace/{workspace}
+/workflows/worktrees/              # local/ for changes to this workspace's workspace/{workspace} branch
 /workspace/                        # workspaceFolder: AGENTS.md, {workspace}.code-workspace
 /run/wyrwood/                      # vault.sock and ssh-agent.sock from the host's Wyrwood agent
 $WORKSPACE_HOME/docker/            # docker-outside-of-docker only: compose projects, at their host path
@@ -94,7 +94,7 @@ The `rust` SDK installs a rustup toolchain with the [devcontainers rust feature]
 
 ## Skills
 
-The dotfiles keep a clean `main` clone of [`wyrd-company/skills`](https://github.com/wyrd-company/skills) at `~/.local/share/skills/base`. Make skill changes in worktrees of that clone and submit them as PRs. `skills sync` builds the base with overlays and publishes real files at `~/.agents/skills`, which Pi and Codex read. Each `~/.claude/skills/<name>` link points into that published view for Claude Code. See the dotfiles’ [Skills guide](https://github.com/wyrd-company/workspace-dotfiles/blob/main/docs/skills.md) for the layout, migration, updates and rollback.
+The dotfiles keep a sync-managed clean `main` clone of [`wyrd-company/skills`](https://github.com/wyrd-company/skills) at `~/.local/share/skills/base`. Make shared skill changes from the workspace that owns the skills repository rather than from that sync clone. `skills sync` builds the base with overlays and publishes real files at `~/.agents/skills`, which Pi and Codex read. Each `~/.claude/skills/<name>` link points into that published view for Claude Code. See the dotfiles’ [Skills guide](https://github.com/wyrd-company/workspace-dotfiles/blob/main/docs/skills.md) for the layout, migration, updates and rollback.
 
 Workspace-wide skill overlays live in the host's `skills/` folder, mounted read-write at `/skills`; see the [instructions standard](https://github.com/wyrd-company/skills/blob/main/standards/references/instructions.md) for what belongs there.
 
