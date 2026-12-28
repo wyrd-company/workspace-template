@@ -71,6 +71,7 @@ This stores agent-specific state. Git ignores all of it except each folder's `.g
 - `claude` is where the local claude profile is stored
 - `codex` is where the local codex profile is stored
 - `deck` is where deck stores its state
+- `git-identity` holds the Kiroshi Git Identity plugin's records; see [Git Identity records](devcontainers.md#git-identity-records)
 - `git-operators` is the registry of which operator each T3 thread commits as (`git operator set`), so a rebuild does not unregister every thread
 - `kiroshi` holds the Kiroshi Agent's key and enrollment; see [Agent state](devcontainers.md#agent-state)
 - `pi` is where the local pi profile is stored

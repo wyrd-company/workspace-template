@@ -180,6 +180,12 @@
             "target": "/var/lib/kiroshi",
             "type": "bind"
         },
+        // Git Identity =======================================================
+        {   // Which identity each T3 thread has, from Kiroshi's Git Identity plugin; kept across rebuilds
+            "source": "${localWorkspaceFolder}/state/git-identity",
+            "target": "/home/vscode/.local/state/kiroshi-git-identity",
+            "type": "bind"
+        },
         {%- endif %}
         // Mnemonic ===========================================================
         {   // Mnemonic user vault shared by workspaces with the same GitHub account

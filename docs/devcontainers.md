@@ -19,6 +19,7 @@ All devcontainers in the workspace use Wyrd Company's [Ubuntu base image](https:
 │   ├── .local/share/charm/        # Skate store (resource ledgers), a workspace mount (state/charm)
 │   ├── .local/share/dagu/         # Dagu state, a workspace mount (state/workflows)
 │   ├── .local/state/git-operators/ # each T3 thread's Git operator, a workspace mount (state/git-operators)
+│   ├── .local/state/kiroshi-git-identity/ # each T3 thread's Git identity, a workspace mount (state/git-identity)
 │   └── mnemonic-vault/            # user-level vault shared by workspaces with the same GitHub account
 /repos/                            # bare clones: memory.git, tasks.git, workflows.git
 /var/lib/kiroshi/                  # Kiroshi Agent's key and enrollment, a workspace mount (state/kiroshi)
@@ -94,6 +95,10 @@ The Agent verifies the Controller's certificate against the public roots Node.js
 ### Agent state
 
 The Agent keeps its key, its enrollment and its plugin files in the workspace's `state/kiroshi/` folder, mounted at `/var/lib/kiroshi` in place of the volume the Feature declares. It stays the same Agent through rebuilds, and does not depend on a Docker volume. Git ignores everything in the folder but its `.gitignore`, so the key is in no backup: a workspace restored from a backup asks to join again.
+
+### Git Identity records
+
+The [Git Identity plugin](https://github.com/wyrd-company/kiroshi-plugins/tree/main/packages/git-identity) records which identity each T3 thread has in `~/.local/state/kiroshi-git-identity`, mounted from `state/git-identity/`. The folder also says whether somebody installed the plugin's `git` helper in this workspace. A rebuild loses the shell profile lines that put the helper in front of `git`, and the [dotfiles](https://github.com/wyrd-company/workspace-dotfiles) put them back where it was installed. The template does not install the helper.
 
 ### Versions
 

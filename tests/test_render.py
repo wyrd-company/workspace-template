@@ -175,6 +175,24 @@ class RenderedJsonTests(unittest.TestCase):
         )
         self.assertEqual(status.stdout.splitlines(), ["?? state/kiroshi/.gitignore"])
 
+    def test_git_identity_records_are_mounted_with_the_agent_and_stay_out_of_git(self):
+        mount = {"source": "${localWorkspaceFolder}/state/git-identity",
+                 "target": "/home/vscode/.local/state/kiroshi-git-identity", "type": "bind"}
+        target = self.render("git-identity", {})
+        self.assertIn(mount, parse_jsonc(target / ".devcontainer/devcontainer.json")["mounts"])
+        state = target / "state/git-identity"
+        (state / "threads").mkdir()
+        (state / "threads/thread.json").write_text("{}\n")
+        status = subprocess.run(
+            ["git", "-C", str(target), "status", "--porcelain", "-uall", "--", "state/git-identity"],
+            text=True, capture_output=True, check=True,
+        )
+        self.assertEqual(status.stdout.splitlines(), ["?? state/git-identity/.gitignore"])
+
+        disabled = self.render("git-identity-off", {"kiroshi_controller_origin": ""})
+        self.assertNotIn(mount, parse_jsonc(disabled / ".devcontainer/devcontainer.json")["mounts"])
+        self.assertNotIn("kiroshi-git-identity", (disabled / ".devcontainer/local/install.sh").read_text())
+
     def test_homebrew_feature_skips_core_checkout_and_runs_before_local(self):
         target = self.render("homebrew", {})
         features = parse_jsonc(target / ".devcontainer/devcontainer.json")["features"]
