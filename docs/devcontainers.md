@@ -95,8 +95,6 @@ The Agent verifies the Controller's certificate against the public roots Node.js
 
 The Agent keeps its key, its enrollment and its plugin files in the workspace's `state/kiroshi/` folder, mounted at `/var/lib/kiroshi` in place of the volume the Feature declares. It stays the same Agent through rebuilds, and does not depend on a Docker volume. Git ignores everything in the folder but its `.gitignore`, so the key is in no backup: a workspace restored from a backup asks to join again.
 
-A workspace built by an earlier version of this template kept this state in the Docker volume `kiroshi-state-<id>`. After the upgrade its Agent asks to join again. Approving it revokes the old one and moves its tags and bindings across.
-
 ### Versions
 
 A rebuild installs the latest Kiroshi, so an Agent can be newer than its Controller. The two then speak the older one's Agent protocol, and what needs the newer one, such as a plugin that requires it, is unavailable until the Controller is updated. To update a running Agent without a rebuild, run `kiroshi-update`; `kiroshi-update --status` shows the running version.
