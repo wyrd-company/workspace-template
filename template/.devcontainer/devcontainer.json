@@ -173,6 +173,14 @@
             "target": "/home/vscode/.local/state/git-operators",
             "type": "bind"
         },
+        {%- if kiroshi_enabled %}
+        // Kiroshi ============================================================
+        {   // The Agent's key and enrollment, kept here instead of in the Feature's Docker volume
+            "source": "${localWorkspaceFolder}/state/kiroshi",
+            "target": "/var/lib/kiroshi",
+            "type": "bind"
+        },
+        {%- endif %}
         // Mnemonic ===========================================================
         {   // Mnemonic user vault shared by workspaces with the same GitHub account
             "source": "/workspaces/.shared/mnemonic-vaults/{{ org | lower }}",

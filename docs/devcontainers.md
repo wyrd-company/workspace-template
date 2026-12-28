@@ -21,6 +21,7 @@ All devcontainers in the workspace use Wyrd Company's [Ubuntu base image](https:
 │   ├── .local/state/git-operators/ # each T3 thread's Git operator, a workspace mount (state/git-operators)
 │   └── mnemonic-vault/            # user-level vault shared by workspaces with the same GitHub account
 /repos/                            # bare clones: memory.git, tasks.git, workflows.git
+/var/lib/kiroshi/                  # Kiroshi Agent's key and enrollment, a workspace mount (state/kiroshi)
 /skills/                           # r/w mount of the workspace skills/ folder: workspace-wide skill overlays
 /tasks/                            # workspace tasks: orphan branch workspace/{workspace} of tasks
 /workflows/main/                   # shared sub-dags and bin/ scripts: main of workflows (read only; change from the workspace that owns workflows)
@@ -84,9 +85,21 @@ Devcontainers can, optionally, run [Docker](https://www.docker.com) server under
 
 ## Kiroshi Agent
 
-To connect this workspace's T3 Code server to a shared Kiroshi Controller, set `kiroshi_controller_origin` to a bare HTTPS origin such as `https://controller.example.lan`. Use a private IP address, a single-label hostname, or a hostname ending in `.lan`, `.local`, `.home.arpa` or `.ts.net`. Leave it empty to disable the Agent.
+To connect this workspace's T3 Code server to a shared Kiroshi Controller, set `kiroshi_controller_origin` to a bare HTTPS origin such as `https://controller.example.lan`. It defaults to `default_kiroshi_controller_url` in `template.yml`. Use a private IP address, a single-label hostname, or a hostname ending in `.lan`, `.local`, `.home.arpa` or `.ts.net`. Leave it empty to disable the Agent. An upgrade keeps the recorded answer, so a workspace that left it empty gets the Agent only when you ask every question again and set it.
 
-The Feature installs the latest Kiroshi release and runs the Agent as an s6 service. On first start, the Agent creates its key pair, requests enrollment from the Controller (a `0.3.0` Agent requires a Controller running `0.2.1` or newer to enroll), and waits for a service owner to [approve its fingerprint on the Controller](https://github.com/wyrd-company/kiroshi/blob/main/docs/user/manage-agents.md). It uses the local T3 Code server at `http://127.0.0.1:3773` and saves its identity in the per-devcontainer volume `kiroshi-state-${devcontainerId}` so it survives rebuilds on the same Docker host. Use `kiroshi-update --status` inside the workspace to see the running version, or `kiroshi fingerprint` to print the Agent's fingerprint again. See the [Kiroshi Dev Container guide](https://github.com/wyrd-company/kiroshi/blob/main/docs/user/devcontainer.md).
+The Feature installs the latest Kiroshi release and runs the Agent as an s6 service, connected to the T3 Code server at `http://127.0.0.1:3773`. On first start the Agent creates its key pair, asks the Controller to enroll it, and waits until a service owner [approves its fingerprint on the Controller](https://github.com/wyrd-company/kiroshi/blob/main/docs/user/manage-agents.md). `kiroshi fingerprint` inside the workspace prints the fingerprint again. See the [Kiroshi Dev Container guide](https://github.com/wyrd-company/kiroshi/blob/main/docs/user/devcontainer.md).
+
+The Agent verifies the Controller's certificate against the public roots Node.js ships and the homelab root that `NODE_EXTRA_CA_CERTS` names in `containerEnv`, so it needs no `caCert` option for a certificate from either.
+
+### Agent state
+
+The Agent keeps its key, its enrollment and its plugin files in the workspace's `state/kiroshi/` folder, mounted at `/var/lib/kiroshi` in place of the volume the Feature declares. It stays the same Agent through rebuilds, and does not depend on a Docker volume. Git ignores everything in the folder but its `.gitignore`, so the key is in no backup: a workspace restored from a backup asks to join again.
+
+A workspace built by an earlier version of this template kept this state in the Docker volume `kiroshi-state-<id>`. After the upgrade its Agent asks to join again. Approving it revokes the old one and moves its tags and bindings across.
+
+### Versions
+
+A rebuild installs the latest Kiroshi, so an Agent can be newer than its Controller. The two then speak the older one's Agent protocol, and what needs the newer one, such as a plugin that requires it, is unavailable until the Controller is updated. To update a running Agent without a rebuild, run `kiroshi-update`; `kiroshi-update --status` shows the running version.
 
 ## Rust
 
@@ -169,7 +182,15 @@ A workspace name holds lowercase letters, digits, `_` and `-`, starts with a let
 
 The template declares no Dev Container startup hook. Tools such as `bao` come from workspace-dotfiles during the startup playbook, so workspace provisioning checks must wait for that playbook to finish.
 
-The Kiroshi Feature reports invalid options in the image build output. Check the container logs for the Agent's enrollment request, fingerprint, or connection errors. Changing the Controller origin requires a rebuild. A rejected or revoked Agent stays refused across restarts and rebuilds because its key remains on its state volume; moving an enrolled Agent to a different Controller identity has the same requirement. To recover or move the Agent, note its volume name from `echo "$DEVCONTAINER_ID"` inside the workspace (`kiroshi-state-<id>`), remove the workspace container on the host, remove that volume, and recreate the workspace so the Agent creates fresh state and requests approval again with a new fingerprint.
+The Kiroshi Feature reports invalid options in the image build output. Check the container logs for the Agent's enrollment request, fingerprint, or connection errors. Changing the Controller origin requires a rebuild.
+
+A rejected or revoked Agent stays refused across restarts and rebuilds, because its key stays in its state folder. To have it ask again with a new key, or to move it to a Controller with a different identity key, clear that folder inside the workspace and restart the service:
+
+```sh
+sudo /command/s6-svc -wD -d /run/service/kiroshi
+find /var/lib/kiroshi -mindepth 1 ! -name .gitignore -delete
+sudo /command/s6-svc -u /run/service/kiroshi
+```
 
 ## Host prerequisites
 
