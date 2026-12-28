@@ -97,7 +97,7 @@ The Agent keeps its key, its enrollment and its plugin files in the workspace's 
 
 ### Versions
 
-A rebuild installs the latest Kiroshi, so an Agent can be newer than its Controller. The two then speak the older one's Agent protocol, and what needs the newer one, such as a plugin that requires it, is unavailable until the Controller is updated. To update a running Agent without a rebuild, run `kiroshi-update`; `kiroshi-update --status` shows the running version.
+Enrolling an Agent needs a Controller running `0.2.1` or newer. A rebuild installs the latest Kiroshi, so an Agent can be newer than its Controller. From that minimum on, the two speak the older one's Agent protocol, and what needs the newer one, such as a plugin that requires it, is unavailable until the Controller is updated. To update a running Agent without a rebuild, run `kiroshi-update`; `kiroshi-update --status` shows the running version.
 
 ## Rust
 
@@ -186,7 +186,7 @@ A rejected or revoked Agent stays refused across restarts and rebuilds, because 
 
 ```sh
 sudo /command/s6-svc -wD -d /run/service/kiroshi
-find /var/lib/kiroshi -mindepth 1 ! -name .gitignore -delete
+find /var/lib/kiroshi -mindepth 1 ! -path /var/lib/kiroshi/.gitignore -delete
 sudo /command/s6-svc -u /run/service/kiroshi
 ```
 
