@@ -114,6 +114,9 @@ home_mount_targets=(
     .local/share/pnpm/store
     .local/share/uv/tools
     .local/state/git-operators
+{%- if kiroshi_enabled %}
+    .local/state/kiroshi-git-identity
+{%- endif %}
     .local/state/user-services
     .npm
     .npm-global
