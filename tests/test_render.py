@@ -131,15 +131,16 @@ class RenderedJsonTests(unittest.TestCase):
         feature_ref = "ghcr.io/wyrd-company/kiroshi-features/kiroshi:latest"
         feature_prefix = "ghcr.io/wyrd-company/kiroshi-features/kiroshi"
         origin = "https://controller.example.lan:8443"
-        for index, answers in (
-            ("kiroshi-default", {}),
-            ("kiroshi-blank", {"kiroshi_controller_origin": "   "}),
-        ):
-            with self.subTest(case=index):
-                target = self.render(index, answers)
-                config = parse_jsonc(target / ".devcontainer/devcontainer.json")
-                self.assertFalse(any(ref.startswith(feature_prefix) for ref in config["features"]))
-                self.assertFalse(any(key.startswith("KIROSHI_") for key in config["containerEnv"]))
+        with self.subTest(case="kiroshi-default"):
+            config = parse_jsonc(self.render("kiroshi-default", {}) / ".devcontainer/devcontainer.json")
+            self.assertEqual(config["features"][feature_ref],
+                             {"role": "agent", "controllerOrigin": "https://kiroshi.lan"})
+
+        with self.subTest(case="kiroshi-blank"):
+            target = self.render("kiroshi-blank", {"kiroshi_controller_origin": "   "})
+            config = parse_jsonc(target / ".devcontainer/devcontainer.json")
+            self.assertFalse(any(ref.startswith(feature_prefix) for ref in config["features"]))
+            self.assertFalse(any(key.startswith("KIROSHI_") for key in config["containerEnv"]))
 
         target = self.render("kiroshi-enabled", {
             "kiroshi_controller_origin": f"  {origin}  ",
