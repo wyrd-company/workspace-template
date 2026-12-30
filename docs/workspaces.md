@@ -22,7 +22,8 @@ Operators primarily work through agents via T3 Code. If they connect through SSH
 │   │   ├── scratch/               # ~/.t3/scratch
 │   │   ├── userdata/              # ~/.t3/userdata
 │   │   └── worktrees/             # ~/.t3/worktrees
-│   └── workflows/                 # ~/.local/share/dagu (Dagu state)
+│   ├── workflows/                 # ~/.local/share/dagu (Dagu state)
+│   └── workspace-manager/         # ~/.local/state/workspace-manager (reconciliation state)
 ├── tasks/                         # /tasks: worktree of branch workspace/{workspace} of tasks
 ├── workflows/                     # /workflows
 │   ├── local/                     # worktree of branch workspace/{workspace}
@@ -85,8 +86,26 @@ This stores agent-specific state. Git ignores all of it except each folder's `.g
 - `pi` is where the local pi profile is stored
 - `t3` holds the T3Code server persistent directories (`userdata`, `scratch`, and `worktrees`)
 - `workflows` is where Dagu stores its state
+- `workspace-manager` holds `standard.json`, which records standard reconciliation progress
 
 The settings each harness must enforce are not here: workspace-ansible renders them into `/etc/claude-code/` and `/etc/codex/`.
+
+### `workspace-manager`
+
+Upgrade the workspace in Menagerie, or update it with Toha and rebuild the devcontainer. The template creates the host directory `state/workspace-manager/` with a tracked `.gitignore`, so an updated Git backup also restores the directory. The backup excludes `standard.json`.
+
+To carry forward the last reconciliation, stop the old container before copying its checkpoint. This stops any running reconciliation thread from updating the checkpoint during the copy.
+
+1. Stop the workspace in Menagerie, or run `docker stop devcontainer-<workspace>` on the host.
+2. On the host, create `state/workspace-manager/` under the workspace directory if needed. Copy the checkpoint from the stopped container:
+
+   ```sh
+   docker cp devcontainer-<workspace>:/home/vscode/.local/state/workspace-manager/standard.json /workspaces/<workspace>/state/workspace-manager/
+   ```
+
+3. Ensure the directory and copied file are writable by the container's `vscode` user, then upgrade the workspace or rebuild after updating it with Toha.
+
+If no state file survives, the next run starts a fresh reconciliation and writes its progress to the new mount.
 
 ### `t3`
 
