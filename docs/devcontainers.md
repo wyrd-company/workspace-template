@@ -20,6 +20,7 @@ All devcontainers in the workspace use Wyrd Company's [Ubuntu base image](https:
 │   ├── .local/share/dagu/         # Dagu state, a workspace mount (state/workflows)
 │   ├── .local/state/git-operators/ # each T3 thread's Git operator, a workspace mount (state/git-operators)
 │   ├── .local/state/kiroshi-git-identity/ # each T3 thread's Git identity, a workspace mount (state/git-identity)
+│   ├── .local/state/workspace-manager/ # reconciliation state, a workspace mount (state/workspace-manager)
 │   └── mnemonic-vault/            # user-level vault shared by workspaces with the same GitHub account
 /repos/                            # bare clones: memory.git, tasks.git, workflows.git
 /var/lib/kiroshi/                  # Kiroshi Agent's key and enrollment, a workspace mount (state/kiroshi)

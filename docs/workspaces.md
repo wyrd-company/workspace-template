@@ -22,7 +22,8 @@ Operators primarily work through agents via T3 Code. If they connect through SSH
 │   │   ├── scratch/               # ~/.t3/scratch
 │   │   ├── userdata/              # ~/.t3/userdata
 │   │   └── worktrees/             # ~/.t3/worktrees
-│   └── workflows/                 # ~/.local/share/dagu (Dagu state)
+│   ├── workflows/                 # ~/.local/share/dagu (Dagu state)
+│   └── workspace-manager/         # ~/.local/state/workspace-manager (reconciliation state)
 ├── tasks/                         # /tasks: worktree of branch workspace/{workspace} of tasks
 ├── workflows/                     # /workflows
 │   ├── local/                     # worktree of branch workspace/{workspace}
@@ -77,8 +78,15 @@ This stores agent-specific state. Git ignores all of it except each folder's `.g
 - `pi` is where the local pi profile is stored
 - `t3` holds the T3Code server persistent directories (`userdata`, `scratch`, and `worktrees`)
 - `workflows` is where Dagu stores its state
+- `workspace-manager` holds `standard.json`, which records standard reconciliation progress
 
 The settings each harness must enforce are not here: workspace-ansible renders them into `/etc/claude-code/` and `/etc/codex/`.
+
+### `workspace-manager`
+
+Upgrade the workspace in Menagerie, or update it with Toha and rebuild the devcontainer. The template creates the host directory `state/workspace-manager/` with a tracked `.gitignore`, so an updated Git backup also restores the directory. The backup excludes `standard.json`.
+
+To carry forward the last reconciliation, pause the standard reconciliation job before the upgrade and copy `/home/vscode/.local/state/workspace-manager/standard.json` from the old container to the host's `state/workspace-manager/` before the old container is replaced. Create the host directory first if needed, and make sure the directory and copied file are writable by the container's `vscode` user. If no state file survives, the next run starts a fresh reconciliation and writes its progress to the new mount.
 
 ### `t3`
 

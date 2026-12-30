@@ -352,6 +352,23 @@ class RenderedJsonTests(unittest.TestCase):
         )
         self.assertEqual(status.stdout.splitlines(), ["?? state/user-services/.gitignore"])
 
+    def test_workspace_manager_mount_has_a_source_and_ignores_reconciliation_state(self):
+        target = self.render("workspace-manager", {})
+        mounts = parse_jsonc(target / ".devcontainer/devcontainer.json")["mounts"]
+        self.assertIn({
+            "source": "${localWorkspaceFolder}/state/workspace-manager",
+            "target": "/home/vscode/.local/state/workspace-manager",
+            "type": "bind",
+        }, mounts)
+        state = target / "state/workspace-manager"
+        (state / "standard.json").write_text("{}")
+        (state / "standard.json.tmp").write_text("{}")
+        status = subprocess.run(
+            ["git", "-C", str(target), "status", "--porcelain", "-uall", "--", "state/workspace-manager"],
+            text=True, capture_output=True, check=True,
+        )
+        self.assertEqual(status.stdout.splitlines(), ["?? state/workspace-manager/.gitignore"])
+
     def test_t3_state_mounts_userdata_scratch_and_worktrees_and_ignores_runtime_files(self):
         target = self.render("t3-state", {})
         mounts = parse_jsonc(target / ".devcontainer/devcontainer.json")["mounts"]

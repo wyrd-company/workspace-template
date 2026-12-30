@@ -118,6 +118,7 @@ home_mount_targets=(
     .local/state/kiroshi-git-identity
 {%- endif %}
     .local/state/user-services
+    .local/state/workspace-manager
     .npm
     .npm-global
     .pi

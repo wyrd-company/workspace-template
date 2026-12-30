@@ -245,6 +245,12 @@
             "target": "/home/vscode/.local/state/user-services",
             "type": "bind"
         },
+        // Workspace manager ==================================================
+        {   // workspace-manager reconciliation state
+            "source": "${localWorkspaceFolder}/state/workspace-manager",
+            "target": "/home/vscode/.local/state/workspace-manager",
+            "type": "bind"
+        },
         // Workspace Config ===================================================
         {
             "source": "${localWorkspaceFolder}/config.yml",
