@@ -291,8 +291,9 @@ class RenderedJsonTests(unittest.TestCase):
         self.assertEqual(self.config("upstream-empty", {})["upstream_org"], '""')
         self.assertEqual(self.config("upstream-blank", {"upstream_org": ""})["upstream_org"], '""')
 
-    def test_broam_address_is_empty_until_somebody_gives_one(self):
-        self.assertEqual(self.config("broam-default", {})["broam_url"], '""')
+    def test_broam_address_has_a_default_and_may_be_empty(self):
+        self.assertEqual(self.config("broam-default", {})["broam_url"], '"https://broam.internal"')
+        self.assertEqual(self.config("broam-empty", {"broam_url": ""})["broam_url"], '""')
         self.assertEqual(self.config("broam-blank", {"broam_url": "  "})["broam_url"], '""')
         self.assertEqual(self.config("broam-set", {"broam_url": " https://broam.example.com "})["broam_url"],
                          '"https://broam.example.com"')

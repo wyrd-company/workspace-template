@@ -8,6 +8,7 @@ data:
   default_nats_url: nats://nats.internal:4222
   default_otel_endpoint_url: otel.internal:4317
   default_kiroshi_controller_url: https://kiroshi.lan
+  default_broam_url: https://broam.internal
   workspace_name_must_be_lowercase_letters_digits_underscore_or_hyphen: at most 63 characters, starting with a letter or digit
   network_name_must_be_a_docker_network_name: "letters, digits, underscore, dot or hyphen, starting with a letter or digit"
   domain_name_must_be_a_valid_subdomain_hostname: "must have at least three non-empty labels (e.g. workspace.org.internal) with letters, digits, or hyphens in the root domain label"
@@ -117,7 +118,7 @@ interview:
     type: text
     prompt: Broam address (empty to leave the agents without budgets)
     description: The address of the Broam service that divides the weekly limits of the coding agents' subscriptions into budgets, such as https://broam.example.com. With it, the workspace joins Broam, and Claude Code, Codex and Antigravity ask it before each turn. Leave it empty when you do not use Broam.
-    default: ""
+    default: "{{default_broam_url}}"
 
   - id: kiroshi_controller_origin
     type: text

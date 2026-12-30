@@ -41,7 +41,7 @@ Operators primarily work through agents via T3 Code. If they connect through SSH
 
 `broam_url` is an optional answer, rendered into `config.yml` as `broam_url`: the address of a [Broam](https://github.com/wyrd-company/broam) service, such as `https://broam.example.com`. With it, `workspace-ansible` and `workspace-dotfiles` install Broam's hook for Claude Code, Codex and Antigravity and join the workspace to Broam. The agents then ask Broam before each turn. Budgets are set in Broam, so joining alone holds nothing back.
 
-It is empty by default, and Broam is then left out. To give an existing workspace the address, or to take it away, answer the question when you upgrade the workspace from the template, and rebuild. See [Broam in workspace-ansible](https://github.com/wyrd-company/workspace-ansible/blob/main/docs/broam.md).
+It defaults to `https://broam.internal`. An empty answer leaves Broam out. A workspace from before this question gets the default at its next upgrade from the template, without being asked, unless the answers for that upgrade set `broam_url` to an empty text. From then on an upgrade keeps the recorded answer. To change the address or take it away, upgrade with `--reanswer`, which asks every question again, and rebuild. See [Broam in workspace-ansible](https://github.com/wyrd-company/workspace-ansible/blob/main/docs/broam.md).
 
 ## Standardization
 

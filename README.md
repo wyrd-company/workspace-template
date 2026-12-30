@@ -7,7 +7,7 @@ The interview asks for an optional workspace remote URL. Toha initializes the ge
 
 The interview also asks for an optional `upstream_org`, the GitHub account the workspace's repositories were forked from. It defaults to empty, and you leave it empty when the repositories are not forks. It is rendered into `config.yml` (`/etc/workspace/config.yml`) as `upstream_org`. See [A workspace on forks](https://github.com/wyrd-company/skills/blob/main/standards/references/workspace.md#a-workspace-on-forks).
 
-The interview also asks for an optional `broam_url`, the address of the [Broam](https://github.com/wyrd-company/broam) service that divides the weekly limits of the coding agents' subscriptions into budgets. It defaults to empty, which leaves Broam out of the workspace. See [Broam](docs/workspaces.md#broam).
+The interview also asks for an optional `broam_url`, the address of the [Broam](https://github.com/wyrd-company/broam) service that divides the weekly limits of the coding agents' subscriptions into budgets. It defaults to `https://broam.internal`. An empty answer leaves Broam out of the workspace. See [Broam](docs/workspaces.md#broam).
 
 The interview asks which Docker network the container joins, with `homelab` as the default (`default_network` in `template.yml`). The answer sets `--network` and the network alias `<workspace>.<network>.internal` in `runArgs`, and a name Docker would not accept stops the interview. See [Network](docs/devcontainers.md#network).
 
