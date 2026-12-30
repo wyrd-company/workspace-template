@@ -291,6 +291,12 @@ class RenderedJsonTests(unittest.TestCase):
         self.assertEqual(self.config("upstream-empty", {})["upstream_org"], '""')
         self.assertEqual(self.config("upstream-blank", {"upstream_org": ""})["upstream_org"], '""')
 
+    def test_broam_address_is_empty_until_somebody_gives_one(self):
+        self.assertEqual(self.config("broam-default", {})["broam_url"], '""')
+        self.assertEqual(self.config("broam-blank", {"broam_url": "  "})["broam_url"], '""')
+        self.assertEqual(self.config("broam-set", {"broam_url": " https://broam.example.com "})["broam_url"],
+                         '"https://broam.example.com"')
+
     def test_dagu_binds_loopback_and_uses_workspace_dagu_caddy_snippet(self):
         for slug, domain, expected_policy in (
             ("dagu-alpha", "app.alpha.internal", "alpha_users"),

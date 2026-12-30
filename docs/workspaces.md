@@ -37,6 +37,12 @@ Operators primarily work through agents via T3 Code. If they connect through SSH
 
 `upstream_org` is an optional answer, rendered into `config.yml` as `upstream_org`. It is empty when the workspace does not run on forks. When it is set, for example `wyrd-company`, the workspace's repositories under `org` are forks of the same-named repositories under `upstream_org`. Leave it empty when they are not forks. See [A workspace on forks](https://github.com/wyrd-company/skills/blob/main/standards/references/workspace.md#a-workspace-on-forks) for what a fork workspace does.
 
+## Broam
+
+`broam_url` is an optional answer, rendered into `config.yml` as `broam_url`: the address of a [Broam](https://github.com/wyrd-company/broam) service, such as `https://broam.example.com`. With it, `workspace-ansible` and `workspace-dotfiles` install Broam's hook for Claude Code, Codex and Antigravity and join the workspace to Broam. The agents then ask Broam before each turn. Budgets are set in Broam, so joining alone holds nothing back.
+
+It is empty by default, and Broam is then left out. To give an existing workspace the address, or to take it away, answer the question when you upgrade the workspace from the template, and rebuild. See [Broam in workspace-ansible](https://github.com/wyrd-company/workspace-ansible/blob/main/docs/broam.md).
+
 ## Standardization
 
 `workspace-ansible` and `workspace-dotfiles` work together to standardize the workspace. Their boundary follows configuration ownership: Ansible manages root-owned configuration, and dotfiles manages configuration owned by `vscode`. Both provide common workspace configuration.

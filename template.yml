@@ -113,6 +113,12 @@ interview:
     default: https://xolotl.internal
     required: true
 
+  - id: broam_url
+    type: text
+    prompt: Broam address (empty to leave the agents without budgets)
+    description: The address of the Broam service that divides the weekly limits of the coding agents' subscriptions into budgets, such as https://broam.example.com. With it, the workspace joins Broam, and Claude Code, Codex and Antigravity ask it before each turn. Leave it empty when you do not use Broam.
+    default: ""
+
   - id: kiroshi_controller_origin
     type: text
     prompt: Kiroshi Controller origin (empty to disable the Agent)

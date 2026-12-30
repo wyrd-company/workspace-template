@@ -1,4 +1,5 @@
 ansible_repo: {{ansible_repo}}
+broam_url: "{{broam_url | trim}}"
 docker: {{docker}}
 domain_name: {{domain_name}}
 dotfiles_repo: {{dotfiles_repo}}
