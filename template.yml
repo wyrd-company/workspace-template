@@ -116,8 +116,8 @@ interview:
 
   - id: broam_url
     type: text
-    prompt: Broam address (empty to leave the agents without budgets)
-    description: The address of the Broam service that divides the weekly limits of the coding agents' subscriptions into budgets, such as https://broam.example.com. With it, the workspace joins Broam, and Claude Code, Codex and Antigravity ask it before each turn. Leave it empty when you do not use Broam.
+    prompt: Broam address (a space to leave Broam out)
+    description: The address of the Broam service that divides the weekly limits of the coding agents' subscriptions into budgets, such as https://broam.example.com. With it, the workspace joins Broam, and Claude Code, Codex and Antigravity ask it before each turn. When you do not use Broam, type a space and press Enter, or set an empty text in an answers file. Enter alone takes the address that is shown.
     default: "{{default_broam_url}}"
 
   - id: kiroshi_controller_origin
