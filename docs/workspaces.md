@@ -86,7 +86,18 @@ The settings each harness must enforce are not here: workspace-ansible renders t
 
 Upgrade the workspace in Menagerie, or update it with Toha and rebuild the devcontainer. The template creates the host directory `state/workspace-manager/` with a tracked `.gitignore`, so an updated Git backup also restores the directory. The backup excludes `standard.json`.
 
-To carry forward the last reconciliation, pause the standard reconciliation job before the upgrade and copy `/home/vscode/.local/state/workspace-manager/standard.json` from the old container to the host's `state/workspace-manager/` before the old container is replaced. Create the host directory first if needed, and make sure the directory and copied file are writable by the container's `vscode` user. If no state file survives, the next run starts a fresh reconciliation and writes its progress to the new mount.
+To carry forward the last reconciliation, stop the old container before copying its checkpoint. This stops any running reconciliation thread from updating the checkpoint during the copy.
+
+1. Stop the workspace in Menagerie, or run `docker stop devcontainer-<workspace>` on the host.
+2. On the host, create `state/workspace-manager/` under the workspace directory if needed. Copy the checkpoint from the stopped container:
+
+   ```sh
+   docker cp devcontainer-<workspace>:/home/vscode/.local/state/workspace-manager/standard.json /workspaces/<workspace>/state/workspace-manager/
+   ```
+
+3. Ensure the directory and copied file are writable by the container's `vscode` user, then upgrade the workspace or rebuild after updating it with Toha.
+
+If no state file survives, the next run starts a fresh reconciliation and writes its progress to the new mount.
 
 ### `t3`
 
